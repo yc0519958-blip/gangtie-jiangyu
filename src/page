@@ -1,0 +1,86 @@
+<!doctype html><html lang=zh-CN><meta charset=UTF-8><meta name=viewport content="width=device-width,initial-scale=1"><title>钢铁疆域 · 群山战区 HD</title><!-- Terrain textures, Poly Haven CC0: grass_ground, rock_face_03, snow_02, river_small_rocks, aerial_sand, aerial_ground_rock, aerial_asphalt_01 | https://polyhaven.com/textures -->
+<style>
+*{box-sizing:border-box}body{--rail:236px;--gold:#ffca77;background:#10171a;color:#f5f2e9;font:14px "Microsoft YaHei",sans-serif;margin:0;overflow:hidden;user-select:none}#field,#fx{display:block;position:absolute;inset:0;touch-action:none}#fx{pointer-events:none}#field{cursor:crosshair}header,aside,footer,#notice,#end,#load{position:absolute}
+header,aside,footer{background:linear-gradient(120deg,#19262bf7,#0b141bf7);box-shadow:0 4px 25px #0005;border:1px solid #81929645}
+header{left:0;right:var(--rail);top:0;height:55px;display:flex;align-items:center;gap:18px;padding:0 17px}strong{font-size:20px;letter-spacing:2px}em,.hot{color:var(--gold);font-style:normal}small{color:#b8c9cc;font-size:12px}aside{right:0;top:0;width:var(--rail);height:100%;overflow:auto;padding:14px}
+button{width:100%;font:inherit;font-weight:600;cursor:pointer;color:inherit;background:#283940;border:1px solid #496069;padding:9px 10px;border-radius:4px;transition:filter .16s}button:hover:enabled{filter:brightness(1.24)}button:disabled{opacity:.54;cursor:default}header button,footer button{width:auto;font-size:13px;padding:6px 10px;font-weight:400}
+#small{width:100%;cursor:crosshair;margin:12px 0 4px;border:1px solid #536269;background:#132727}
+.row{display:flex;justify-content:space-between;align-items:center;gap:6px}.row button{flex:1;font-size:13px;padding:7px 3px}hr{border:0;border-top:1px solid #81929650;margin:12px 0}
+#start,#replay{font-weight:bold;font-size:19px;letter-spacing:2px;background:linear-gradient(#ffda89,#ffa944);border:1px solid #ffde9b;color:#261804;margin-top:12px;padding:11px}
+#directions{color:#e4dfd3;line-height:1.65;font-size:13px;margin-top:9px}#mission{font-size:17px;font-weight:700;margin:4px 0}
+.buy{margin-top:8px;display:flex;align-items:center;text-align:left;gap:10px;padding:0;overflow:hidden;line-height:1.5;font-size:14px}.buy i{background-size:cover;background-position:center;width:73px;height:57px;flex-shrink:0;border-right:1px solid #556467}.buy small{display:block;font-weight:400;color:#ffce8b}
+footer{left:calc((100% - var(--rail))/2);transform:translateX(-50%);bottom:14px;padding:8px;display:flex;align-items:center;gap:6px;border-radius:6px;white-space:nowrap}
+#notice{pointer-events:none;top:70px;left:calc((100% - var(--rail))/2);transform:translateX(-50%);white-space:nowrap;background:#10191ce6;padding:9px 17px;border:1px solid #9e8a60a8;border-radius:4px;color:#ffe3a9}#notice:empty{display:none}
+#end,#load{left:50%;top:50%;transform:translate(-50%,-50%);padding:32px;background:#142029f5;text-align:center;box-shadow:0 0 0 100vw #06121d88;border-top:3px solid var(--gold);width:min(410px,95vw)}#end h1{font-size:25px;margin:0}
+#guide{line-height:1.9;margin-top:10px;font-size:12px;color:#a8b9be}#guide b{color:#e1e5dd}#worth{color:#ffe59d;font:bold 18px monospace}
+#unit{color:#cce9d5}#city{color:#ff8e78}#status{font-size:12px;line-height:1.6}
+@media(max-height:790px){aside{padding:10px}hr{margin:8px 0}#small{margin-top:6px}.buy i{height:45px}#guide{line-height:1.6}#start{margin-top:7px;padding:8px}}
+@media(max-width:1000px){body{--rail:198px}aside{padding:8px}header{gap:7px;padding:0 6px}header small,#time{display:none}footer{gap:3px}footer button{font-size:12px;padding:6px}strong{font-size:16px}.buy i{width:54px}}
+@media(max-width:730px){body{--rail:166px}header strong,header em{display:none}#guide{display:block}footer{left:5px;transform:none;max-width:calc(100% - var(--rail) - 6px);flex-wrap:wrap}#notice{font-size:11px;white-space:normal}.buy{font-size:12px}.buy i{width:44px}#start{font-size:15px}.row button{font-size:11px}}
+
+body{--rail:274px;height:100vh}aside{padding:10px 13px;scrollbar-width:thin}#small{display:block;width:100%;height:clamp(90px,16vh,161px);margin:6px 0}
+hr{margin:8px 0}#directions,#brief,#status{font-size:12px;line-height:1.5;color:#c4ced2;margin:5px 0}
+#start{padding:8px;margin-top:4px}#guide{line-height:1.55}
+#roster{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
+.pick,#gallery,#choices button{padding:0;overflow:hidden;font-size:12px;background:#1e2a32;border:1px solid #465058}
+.pick span{display:flex;align-items:center;justify-content:space-around;padding:3px 0}
+.pick small{font:11px monospace;color:#ffd283}#gallery,#book,#inspect,#serial{color:#ffcf83}
+.pick img,#choices img{display:block;width:100%;height:auto;aspect-ratio:1.5;object-fit:cover}
+button.active{border-color:#ffc472!important;background:#62472c!important}
+#train{flex:3;background:#64502d;border-color:#af844a;color:#ffdf9f}#train:disabled{opacity:.67}
+#build{font-size:12px;padding:5px;margin:5px 0 0}#cost{color:#f6cc81}
+.displaying{background:radial-gradient(ellipse at 60% 45%,#4e565b,#222c34 45%,#0d151c 83%)}
+.displaying header,.displaying footer,.displaying aside,.displaying #notice{display:none}
+#museum{position:absolute;inset:0;--cw:clamp(200px,20vw,306px)}
+#orbit{position:absolute;inset:0;touch-action:none;cursor:grab}#orbit:active{cursor:grabbing}
+#choices{position:absolute;top:20px;bottom:20px;left:18px;width:var(--cw);display:grid;align-content:start;gap:7px;grid-template-columns:1fr 1fr;overflow:auto;scrollbar-width:thin}
+#choices button{padding-bottom:6px;font-size:13px}
+#choices img{margin-bottom:5px}
+#exit,#desk button{width:auto;padding:8px 15px;font-size:13px}
+#exit{position:absolute;right:25px;top:24px}
+#dossier{position:absolute;top:29px;left:calc(var(--cw) + 56px);pointer-events:none;text-shadow:0 2px 5px #0009}
+#serial{font:600 12px monospace;letter-spacing:3px;display:block}
+#designation{font-size:32px;letter-spacing:3px;display:inline-block;margin:5px 15px 0 0}
+#dossier b,#dossier span,#desk{color:#b6c6cd}#dossier p{margin:6px 0}
+#desk{position:absolute;bottom:22px;left:calc(50% + var(--cw)/2);transform:translateX(-50%);display:flex;align-items:center;gap:12px;white-space:nowrap;font-size:13px}
+@media(max-height:820px){#small{height:88px}#guide{display:none}#choices img{height:9vh;object-fit:contain}#choices button{font-size:12px}aside{padding:7px 12px}}
+@media(max-width:1000px){body{--rail:232px}#museum{--cw:155px}#desk{gap:4px;font-size:11px}#desk button{padding:6px}#book{display:none}aside{padding:7px}#dossier{left:calc(var(--cw) + 32px);font-size:11px}#designation{font-size:20px}}
+.cards #museum{display:none}.cards{background:radial-gradient(ellipse at 48% 41%,#57626a,#1b2630 80%)}
+#jumps{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0}
+#jumps button{font-size:12px;padding:5px 0;background:#1b2d34;color:#f2d293;border-color:#645c49}
+#rail{background:linear-gradient(155deg,#202d31,#101b22 70%);scrollbar-color:#43555c #152126}
+#small{border-color:#a8977085}
+#guide{line-height:1.48}
+@media(max-height:940px){#guide{display:none}}
+@media(max-height:820px){#jumps button{font-size:11px;padding:3px 0}#small{height:100px}#directions{line-height:1.3}#start{font-size:16px}hr{margin:5px 0}#brief{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pick img{max-height:31px;object-fit:contain}}
+
+
+#via{display:flex;align-items:center;margin-top:7px;gap:4px}#via button{flex:1;font:12px Microsoft YaHei;padding:4px 0}#via small{margin-right:3px}
+#via .active{color:#ffda92}
+@media(max-height:900px){#small{height:13vh}#rail{padding-top:7px;padding-bottom:5px}hr{margin:5px 0}#jumps button{padding:4px 0}}
+@media(max-height:800px){#rail{padding:5px 12px}#small{height:11vh}#via{margin-top:4px}#via button{padding:3px 0}#start{padding:6px}#jumps{gap:3px}#jumps button{padding:3px}#brief,#status{margin:4px 0}#roster{margin-top:3px}.row button{padding:5px 2px}}
+ #industry{display:flex;gap:3px;margin:4px 0}#industry button{flex:auto;font-size:11px;padding:6px 0}#ore{color:#ffda83}#progress{color:#b8cecb}aside{overflow-y:auto}#worth{font-size:16px}#via button{font-size:11px}#jumps{grid-template-columns:repeat(3,1fr);gap:3px}#jumps button{padding:3px 0}#jumps #compare{color:#ffde92;background:#4b3826}#small{height:clamp(75px,12vh,150px)}#guide{display:none}#world{color:#ffdd95;border-color:#ad8c52}#clean{color:#a7d9d2}@media(max-width:940px){footer{max-width:calc(100% - var(--rail) - 6px);flex-wrap:wrap}}@media(max-height:870px){#small{height:10vh}#jumps button{padding:2px 0}#via button{padding:3px 0}#start{padding:6px 0}#rail{padding-bottom:12px}}#zones{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:5px}#zones button{padding:4px 0;font-size:11px;color:#bee4da}#centerZone{border-color:#bc985a}#jumps{grid-template-columns:repeat(4,1fr)}#small{height:clamp(94px,15vh,150px)}#small{height:clamp(80px,12vh,123px)}#jumps button,#zones button{padding:3px 0}#jumps #compare{grid-column:1/-1;grid-row:1}@media(max-height:930px){#rail hr{margin:4px 0}#rail #small{height:10vh}#rail #start{padding:6px}} </style>
+<body>
+<canvas id="field"></canvas><canvas id="fx"></canvas>
+<header><strong><em>◈</em> 钢铁疆域</strong><small>赤河 · 群山战区 HD</small><button id="book">装备图鉴</button><b style="margin-left:auto" id="time">00:00</b><span id="unit">红方</span><button id="sound">音效开</button><button id="pause" disabled>暂停</button><button id="reset">重开</button></header>
+<aside id="rail">
+<div class=row><b>战场雷达　15×</b><small>10080 × 6048</small></div>
+<canvas id="small" width=420 height=290></canvas>
+<div class=row><small style="color:#ff836d">◆ 我方</small><small style="color:#80ccff">◆ 蓝方</small><small style="color:#ffce60">◆ 金矿</small><small id="count"></small></div>
+<hr><em>作战目标</em><div id="mission">攻占云谷前哨</div>
+<button id="start">立即开战　▶</button>
+<div id="via"><button id="via0" class="active">自动</button><button id="via4">雪桥</button><button id="via1">北桥</button><button id="via2">中桥</button><button id="via3">南桥</button><button id="via5">湾桥</button></div><div id="directions">你指挥红方。点上方按钮，坦克会自动出发并开火。</div>
+<hr><div class=row><b>战备资金</b><span id="worth"></span></div>
+<div id="industry"><button id="ore"></button><button id="refine"></button><button id="works"></button></div><small id="progress"></small><div id="roster"></div><div id="brief"></div><div class=row><button id="train"></button><button id="inspect">查看</button></div>
+<button id="build">升级主城　<span id="cost"></span></button>
+<div id="status"></div><div class=row style="margin-top:9px"><button id="repair">维修 120</button><button id="hold">原地防守</button></div>
+<hr><div class=row><button id="home">回主城</button><button id="world" class="hot">全图</button><button id="follow">跟随</button></div>
+<div id="zones"><button id="centerZone">河谷</button></div><div id="jumps"><button id="village">钟楼村</button><button id="siding">货运站</button><button id="bay">海湾</button><button id="polar">雪桥</button><button id="coast">湾桥</button><button id="compare">对比旧图</button><button id="north">北桥</button><button id="mid">中桥</button><button id="south">南桥</button><button id="airport">机场</button><button id="mine">矿区</button><button id="port">东港</button></div><div id="guide"><b>左键</b> 选兵或拖框多选<br><b>右键</b> 移动或攻击蓝方目标<br><b>空格拖动 / WASD</b> 移动视野<br><b>滚轮</b> 缩放　<b>Q / E</b> 旋转</div>
+</aside>
+<footer><button id="clean">隐藏标记</button><button id="select">全选部队</button><button class=hot id="attack">全军进攻</button><button id="close">近看单位</button><button id="base">近看主城</button><button id="out">－</button><button id="in">＋</button></footer>
+<div id="notice"></div><div id="end" hidden><h1 id="title"></h1><p id="report"></p><button id="replay">再来一局</button></div>
+<section id="museum" hidden><div id="orbit"></div>
+<div id="dossier"><em id="serial"></em><h1 id="designation"></h1><b id="type"></b><p id="detail"></p><span id="stats"></span></div>
+<nav id="choices"></nav><button id="exit">返回战场　×</button>
+<div id="desk"><button id="prev">〈</button>拖动旋转　滚轮缩放<button id="spin">自动旋转</button><button id="next">〉</button></div></section><div id="load"><h2>正在装载赤河谷</h2>五桥防线　·　十三座据点　·　联合兵团</div><script>
+

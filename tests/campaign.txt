@@ -1,0 +1,20 @@
+window.QA={draw:render,test(){
+ let tick=t=>{for(let n=0;n<Math.round(t*25)&&mode=='fight';n++)fight(.04);hud()}
+ let check=(v,msg)=>{if(!v)throw Error(msg+' '+clock+' '+gold)}
+ $('start').click();$('works').click();check(gold===480,'pay')
+ tick(6);check(works,'factory')
+ tick(4);check(gold===560,'ore')
+ choose(5);$('train').click();check(gold===170&&production[0].at-clock===6,'training')
+ check($('refine').disabled,'overspend')
+ for(let j=0;j<180&&forts[1].team;j++)tick(1)
+ check(!forts[1].team,'capture')
+ $('refine').click();check(project?.pit===pits[1],'mine order')
+ tick(6.1);check(pits[1].plant,'mine open')
+ let balance=gold;tick(10);check(gold>=balance+160,'second income')
+ for(let i=0;i<1080&&mode=='fight';i++){
+ if(available()&&!$('refine').disabled)$('refine').click()
+ choose(mine().some(u=>u.id===6)?5:6);if(!$('train').disabled)$('train').click()
+ tick(1)
+ }
+ return {hp:forts[4].hp,mode,clock,gold,pits:pits.filter(p=>p.plant).length,forts:forts.map(p=>p.team),army:mine().map(u=>[u.id,Math.round(u.x),Math.round(u.z)])}
+}}

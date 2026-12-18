@@ -1,0 +1,18 @@
+{
+  "name": "gangtie-jiangyu",
+  "version": "1.0.0",
+  "description": "钢铁疆域 · 赤河群山战区 HD",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node tests/size.mjs && node tests/check.mjs && node tests/pick.mjs",
+    "test:game": "node tests/game.cjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0"
+  }
+}
