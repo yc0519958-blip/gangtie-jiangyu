@@ -18,7 +18,7 @@ function build(output = 'index.html', testHooks = '') {
     absWorkingDir: dir, ...entry, bundle: true, minify: true, write: false
   }).outputFiles[0].text
   const cards = Array.from({length: 12}, (_, i) => asset('icon' + i + '.jpg'))
-  let html = read('src/page') + 'const thumbs=' + JSON.stringify(cards) + ';' +
+  let html = read('src/page').replace('COMMAND_STYLE', () => read('src/command.css')) + 'const thumbs=' + JSON.stringify(cards) + ';' +
     code.replace(/<\/script/gi, '<\\/script') + '</script></body></html>'
   const files = {
     ...tiles, NEEDLES: 'grove.png', AO_CACHE: 'occlusion.gz', MODELS_DATA: 'models.gz',

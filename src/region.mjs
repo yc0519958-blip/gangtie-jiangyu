@@ -185,9 +185,20 @@ function prepare(){
  let rim=ramp(-120,-8,Math.max(Math.abs(x)-X,Math.abs(z)-Z))*90*rock
  height=(mountains*(1-mesa)+terrace*mesa+rolling+rim)*ramp(13,66,road)*ramp(1,62,pad)*ramp(5,49,dist)
  }
+ // Differential weathering cuts gullies into steep ground and exposes beds.
+ // Apply above the vehicle lanes and below the snow line as one continuous surface.
+ if(height>14){
+  const uplift=ramp(14,56,height)*ramp(12,43,road)*ramp(6,38,pad)
+  const strata=height+noise(x/131,z/93)*10+u*.039
+  const fraction=strata/13-Math.floor(strata/13)
+  const shelf=13*(ramp(.33,.74,fraction)-fraction)
+  const wash=Math.abs(noise((u+v*.38)/46,v/65)-.5)
+  const ribs=(.42-Math.abs(.52-noise((x-z*.38)/25,z/35))*2)*5.6
+  height+=uplift*(shelf*(.72+.59*mesa)+ribs-6.4*(1-ramp(.014,.144,wash)))
+ }
  heights[k]=height
  biome[k]=mesa-snow
- cover[k]=dist>6&&road>12&&pad>3?ramp(.39,.76,noise(u/104,v/100)*.5+.3*noise(x/33,z/34)+.2*noise(x/16,z/19)-mesa*.28-.17*snow+.055*Math.sin(x/620-1.3))*ramp(113,29,height):0
+ cover[k]=dist>6&&road>12&&pad>3?ramp(.364,.742,noise(u/104,v/100)*.5+.3*noise(x/33,z/34)+.2*noise(x/16,z/19)-mesa*.28-.17*snow+.055*Math.sin(x/620-1.3))*ramp(113,29,height):0
  }
  }
 }
