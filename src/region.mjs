@@ -155,6 +155,7 @@ function prepare(){
  distRoad[i]=Math.min(distRoad[i],Math.sqrt((x-t*u)**2+(z-t*v)**2))
  }
  }
+ clearZone(-1848,648,91,84) // Southern development area and access road
  for(let [x,z] of locations)clearZone(x,z,90,65)
  for(let [x,z,a,b] of fields){clearZone(x,z,18,17);clearZone(a,b,18,17)}
  for(let [x,z,w,h] of towns)clearZone(x,z,w*.5,h*.5,true)

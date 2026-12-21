@@ -1,11 +1,12 @@
 {
   "name": "gangtie-jiangyu",
   "version": "1.0.0",
-  "description": "钢铁疆域 · 赤河群山战区 HD",
+  "description": "钢铁疆域 · 家园崛起",
   "private": true,
   "scripts": {
     "build": "node build.cjs",
-    "test": "node tests/size.mjs && node tests/check.mjs && node tests/pick.mjs",
+    "test": "node tests/size.mjs && node tests/check.mjs && node tests/pick.mjs && node tests/town.mjs",
+    "test:home": "node tests/homeland.cjs",
     "test:game": "node tests/game.cjs"
   },
   "dependencies": {

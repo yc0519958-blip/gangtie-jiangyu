@@ -1,3 +1,4 @@
+import {homeland} from './homeland.mjs'
 import {dressField,villageFittings,approachTracks} from './fieldwork.mjs'
 import {reflect,waterUniforms} from './reflection.mjs'
 import {escarpments} from './escarpment.mjs'
@@ -62,7 +63,7 @@ async function init(){
  valley.traverse(o=>{if(o.isInstancedMesh&&o.castShadow||o.userData.bank) o.layers.enable(1)})
  for(let group of groves) group.layers.enable(1)
  for(let light of world.children) if(light.isLight)light.layers.enable(1)
- valley.scale.set(2,1.65,2);world.add(valley);setup();mapGrid();museum();setupConsole();resize();if(location.hash==='#world')$('world').click();else if(location.hash!=='#cards')$('home').click();if(location.hash==='#cards'){document.body.classList.add('cards');show(0)};$('load').hidden=true;requestAnimationFrame(frame)
+ valley.scale.set(2,1.65,2);world.add(valley);setup();mapGrid();museum();setupConsole();createTown();resize();if(location.hash==='#world')$('world').click();else if(location.hash==='#battle')$('home').click();else if(location.hash!=='#cards')city.enter();if(location.hash==='#cards'){document.body.classList.add('cards');show(0)};$('load').hidden=true;requestAnimationFrame(frame)
 }
 function material(team,tank){
  let key=team+'_'+tank;if(mats[key])return mats[key]
@@ -775,6 +776,7 @@ function makePatch(i,j){
  for(let a=0;a<480;a++){
  let x=(i+r())*64,z=(j+r())*64
  if(Math.abs(x)>X-20||Math.abs(z)>Z-20)continue
+ if(Math.abs(x+1848)<88&&Math.abs(z-648)<82)continue
  if((Math.abs(x+1896)<50&&Math.abs(z-496)<49)||(Math.abs(x-1897)<50&&Math.abs(z+580)<49))continue
  let k=ix(x,z),b=banks[k],h=heights[k],dr=distRoad[k],c=biome[k],sand=c>.48,frozen=h-100*c>100
  if(b<-2||dr<9||occupied(x,z)||Math.abs(z-cross(z))<12&&Math.abs(x-river(cross(z)))<48)continue
@@ -1344,6 +1346,7 @@ function pitLabels(){
 }
 
 const colors=['#ff654b','#63beff'],teams=[0xe74222,0x1d84dc]
+let city,wallBonus=0
 let units=[],forts=[],bombs=[],effects=[],zone,mode='ready',gold=900,lvl=1,production=[],clock=0,cd=0,casualties=0,enemyWave=63,muted=false,audio,next=1,follow=false,overview=false,ttl=0,focusCar=null,viewing='',selection=new Set(),speed=1
 const mine=()=>units.filter(u=>!u.team&&u.hp>0),income=()=>60+lvl*20
 function say(msg,t=3){$('notice').textContent=msg;ttl=performance.now()+1000*t}
@@ -1382,6 +1385,7 @@ function cell(x,z){return clamp(Math.round((x+WX)/grid),0,nx-1)+nx*clamp(Math.ro
 function pos(i){return {x:i%nx*grid-WX,z:Math.floor(i/nx)*grid-WZ}}
 function wet(x,z){return !Wpass(x,z)}
 function blocked(x,z){
+ if(city?.blocked(x,z))return true
  if(terrainCost&&!terrainCost[cell(x,z)])return true
  if(pits.some(p=>(x-p.x)**2+1.7*(z-p.z)**2<420))return true
  if(works&&Math.abs(x+3652)<18&&Math.abs(z-1044)<15||pits.some(p=>p.plant&&Math.abs(x-p.a)<10&&Math.abs(z-p.b)<10))return true
@@ -1417,6 +1421,7 @@ function mapGrid(){
  for(let b of forts)mask(b.x,b.z,110,110)
  for(let p of pits){mask(p.x,p.z,25,25);if(p.plant)mask(p.a,p.b,10,10)}
  if(works)mask(-3652,1044,18,15)
+ if(city)mask(-3696,1296,179,160)
  let q=new Uint32Array(costs.length),seen=new Uint8Array(costs.length)
  q[0]=openSpot(forts[0].x,forts[0].z);seen[q[0]]=1
  let steps=[1,-1,nx,-nx],tail=1
@@ -1511,7 +1516,7 @@ function capture(b,t){
  for(let u of units)if(u.goal===b){u.goal=null;u.order='push'}
 }
 function finish(win){
- mode='end';$('end').hidden=false;$('title').textContent=win?'天枢城已攻克':'曙光主城失守'
+ mode='end';if(city?.active)city.exit();$('end').hidden=false;$('title').textContent=win?'天枢城已攻克':'曙光主城失守'
  $('report').textContent='战斗 '+Math.floor(clock)+' 秒 · 击毁 '+casualties+' 个敌方单位'
  tone(win?650:88,.64)
 }
@@ -1660,7 +1665,7 @@ function render(){
  u.ring.position.set(u.x,y+.095+lift,u.z)
  }
  reflect(gpu,world,cam,scale,viewing,bank(cx/2,cz/2)<scale*.69)
- gpu.render(world,cam);ctx.clearRect(0,0,W,H);regionOverlay()
+ gpu.render(world,cam);ctx.clearRect(0,0,W,H);if(city?.active){dirty=false;return}regionOverlay()
  for(let u of [...forts,...units]){
  if(clean||viewing=="tank")continue;
  if(scale>3650){
@@ -1753,9 +1758,31 @@ function hud(){
  $('start').textContent=mode=='ready'?'立即开战  ▶':mode=='paused'?'继续作战  ▶':'全军突击  ▶'
  $('directions').textContent=mode=='ready'?'开战后自动采矿和进攻，右键指定目标。':mode=='paused'?'已暂停。可拖动地图、拉近查看模型。':'占领据点后可增建采矿场。点击「矿车」查看矿车运输。'
 }
+function createTown(){
+ city=homeland({world,gpu,canopy,reset:resetCamera,notify:say,refresh:()=>dirty=true,
+  conflict:()=>({paused:mode==='paused',started:mode!=='ready',units:mine().length}),
+  field:()=>mode==='fight'?front():$('home').click(),
+  obstruct:p=>units.some(u=>!u.air&&dist(u,p)<15),
+  remap:()=>{mapGrid();for(let u of units)u.path=null},
+  dispatch:(k,n)=>{
+   if(mode==='end')return '本局已结束'
+   if(k==='fund')gold+=n
+   else if(k==='kit'){
+    const targets=[...mine(),forts[0]].filter(u=>u.hp<u.max)
+    if(!targets.length)return '全军耐久已满'
+    for(const u of targets)u.hp=Math.min(u.max,u.hp+(u.base?220:80))
+   }else{
+    const i=mine().length+production.length
+    if(i>=20)return '前线编制已满'
+    spawn(0,-3678+i%3*15,926+Math.floor(i/3)*14,'push',null,k==='armor'?0:1)
+   }
+   hud()
+  }
+ })
+}
 function begin(){
  if(mode=='end')return
- if(mode=='ready'){cx=forts[0].x+167;cz=forts[0].z}
+ if(mode=='ready'){mapGrid();cx=forts[0].x+167;cz=forts[0].z}
  if(mode=='ready'){try{audio=new AudioContext();audio.resume()}catch{}}
  mode='fight'
  for(let u of mine()){u.order='push';u.goal=null}
@@ -1882,12 +1909,13 @@ function overlayTrail(){
 
 
 let keys=new Set(),drag=null
-onkeydown=e=>{if(preview>=0){if(e.code=='Escape')leave();return}if(e.code=='Space')e.preventDefault();keys.add(e.code);if(e.code=='Escape')$('home').click()}
+onkeydown=e=>{if(preview>=0){if(e.code=='Escape')leave();return}if(e.code=='Space')e.preventDefault();keys.add(e.code);if(city?.active){if(e.code==='Escape')city.cancel();if(e.code==='KeyR'&&!e.repeat)city.rotate()}else if(e.code=='Escape')$('home').click()}
 onkeyup=e=>keys.delete(e.code);onblur=()=>{keys.clear();drag=null}
 cv.oncontextmenu=e=>e.preventDefault()
 cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?.84:1.19)}
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,dx:0,dy:0,button:keys.has('Space')?1:e.button}}
 cv.onpointermove=e=>{
+ if(city?.active&&!drag)city.move(unproject(e.clientX,e.clientY))
  if(!drag)return
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y
  if(Math.hypot(dx,dy)>5)drag.box=true
@@ -1898,6 +1926,7 @@ cv.onpointerup=e=>{
  if(!drag)return
  let d=drag;drag=null;dirty=true
  if(d.button==1||d.button==2&&d.box)return
+ if(city?.active){if(!d.box)city.place(unproject(e.clientX,e.clientY),d.button===2);return}
  if(d.box){
  selection=new Set(mine().filter(u=>{let [x,y]=screen(u,u.obj.position.y+2);return (x-d.x)*(x-e.clientX)<=0&&(y-d.y)*(y-e.clientY)<=0}));hud();return
  }
@@ -1912,19 +1941,27 @@ cv.onpointerup=e=>{
  command(p)
 }
 cv.onpointercancel=()=>drag=null
-let prev=0,lastHud=0,idleTime=0,waterFrame=0
+let lastCityTime=0,prev=0,lastHud=0,idleTime=0,waterFrame=0
 function frame(t){
  let dt=Math.min(.18,(t-prev)/1000);prev=t
- if(preview>=0){if(dirty||autoTurn||preview==2)drawStudio(dt);requestAnimationFrame(frame);return}
+ if(preview>=0){lastCityTime=t;if(dirty||autoTurn||preview==2)drawStudio(dt);requestAnimationFrame(frame);return}
  if(mode==='ready'&&!overview&&scale<950&&!viewing&&t-waterFrame>90&&dt<.12&&bank(cx/2,cz/2)<scale*.53){
   idleTime+=Math.min(.18,(t-waterFrame)/1000);waterFrame=t;dirty=true
  }
  if(t>=ttl&&$('notice').textContent)$('notice').textContent=''
- if(mode=='fight'){
+ if(mode=='fight'&&!city.paused){
  for(let l=dt;l>0&&mode=='fight';l-=.04)fight(Math.min(.04,l))
  dirty=true
  }
- if(t-lastHud>240){lastHud=t;hud()}
+ if(mode!=='paused'&&mode!=='end'){
+  city.tick(Math.min(1,(t-lastCityTime)/1000))
+  const bonus=city.shield
+  if(bonus!==wallBonus){
+   const h=forts[0];h.max+=bonus-wallBonus;h.hp=Math.max(1,h.hp+bonus-wallBonus);wallBonus=bonus
+  }
+ }
+ lastCityTime=t
+ if(t-lastHud>240){lastHud=t;hud();city.draw()}
  const k=s=>+keys.has('Key'+s)
  if(k('A')||k('D')||k('W')||k('S'))moveCamera((k('D')-k('A'))*dt*scale,(k('S')-k('W'))*dt*scale)
  if(k('Q')||k('E')){az+=(k('E')-k('Q'))*dt*1.5;camera()}

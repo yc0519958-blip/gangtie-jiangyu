@@ -94,3 +94,74 @@ body.cards #field{background:transparent}
 #choices{align-content:safe center}
 @media(max-height:850px){#locations .label{margin:5px 0}#zones button,#jumps button{padding:5px 0}#jumps,#zones{gap:4px;margin:6px 0}#guide{padding:5px 0;margin:5px 0;line-height:1.6}}
 @media(max-height:750px){#progress:not(:empty){display:block;font-size:11px}#rail #gallery{font-size:11px;line-height:1.2}#rail #gallery svg{height:16px}}
+
+/* Settlement view */
+#townUI #recommended{margin-top:7px;color:#15232e;background:#ffd482;font-weight:bold}
+#townUI #recommended:hover{color:#102127}
+#townUI,.building #rail>*,.building header,.building footer{display:none}
+.building #rail{visibility:hidden}
+.building #townUI{display:block}
+#townUI{--paper:#ffe4af;--soft:#a7bfc7}
+#townUI button[hidden]{display:none}
+#townPanel{padding:17px 16px;background:linear-gradient(155deg,#233945,#121f2a 45%,#0d1921);z-index:2;border:0;border-left:1px solid #71858a;scrollbar-color:#4a6068 #10202a}
+#ledger,#sum,#townTabs,.townRow,.council,#actions,.trade,#stocks div,#reserves div{display:flex;align-items:center;gap:6px}
+#ledger{position:absolute;left:0;right:var(--rail);height:64px;top:0;z-index:2;padding:0 2%;background:linear-gradient(#0d1c25,#0e1a24ef);border-bottom:1px solid #b39660;box-shadow:0 5px 14px #09101551}
+#ledger button,#townTabs button,.council button,.townRow button{width:auto;white-space:nowrap}
+#sum{flex:auto;justify-content:space-around;margin-right:12px}
+#sum span{font-size:12px;color:#b3c9d3;flex:auto;letter-spacing:1px;border-left:1px solid #ffffff25;padding-left:14px}
+#sum b{display:block;color:#fff5dc;font:600 18px/1.4 Consolas,monospace;letter-spacing:0}
+#sum span:first-child b{color:#ffca6e}
+#townUI button{font-size:13px;padding:8px 10px}
+#townBar{position:absolute;bottom:16px;left:calc((100% - var(--rail)) / 2);transform:translateX(-50%);z-index:2;max-width:calc(100% - var(--rail) - 8px)}
+#townTabs{justify-content:center;background:#0e1d27f5;box-shadow:0 5px 20px #0006;border:1px solid #8ca3a566;border-radius:5px;padding:7px;flex-wrap:wrap}
+#townUI #townTabs button{font-size:15px;padding:10px clamp(9px,1.06vw,21px)}
+#townTip{width:max-content;max-width:100%;margin:0 auto 6px;padding:5px 15px;background:#0b1821db;color:#e1edeb;font-size:12px;border-radius:3px}
+#townUI #toBattle,#townUI .accent{background:linear-gradient(#ffdb84,#dfa44d);color:#2b221a;border-color:#ffd896;font-weight:700}
+.council,.townRow,#stocks div,#reserves div{justify-content:space-between}
+.council strong:before{content:'◆';font-size:16px;color:#f9bc54}
+#saveState,.townRow,#selectionInfo,#advice,.pane,#civic{font-size:13px;color:#ccdcdf;line-height:1.75}
+#townUI .townRow button{border:none;background:none;padding:4px;color:#a0b7c0;box-shadow:none;font-size:12px}
+.task{background:linear-gradient(108deg,#4a4031,#302e2a);border:1px solid #eabb7259;border-left:3px solid #eabb72;padding:10px 12px;margin:12px 0}
+#stage{color:#ffd88d;font-size:12px;letter-spacing:.5px}
+#townUI #guideCity{text-align:left;padding:5px 0 0;border:0;background:none;font-weight:700;font-size:17px;box-shadow:none}
+#townHeading{border-top:1px solid #fff3;padding-top:13px;margin:12px 0 8px;font-weight:bold;color:var(--paper);letter-spacing:2px}
+#civic b,.pane b{color:#91e2c2}
+#shop:has(.lotCard){display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#townUI .lotCard{padding:1px 2px 6px;background:radial-gradient(ellipse at 50% 30%,#475c62,#1b2c36 68%,#13212c);border-color:#4d626d}
+#townUI .lotCard:hover{border-color:#ffcf75}
+.lotCard img{display:block;width:100%;height:clamp(54px,8.7vh,108px);object-fit:contain}
+.lotCard span{display:flex;justify-content:space-around;font-size:12px}
+.lotCard em{font-size:11px}
+#selectionInfo:not(:empty),#budget{padding:10px 0;margin-top:10px;border-top:1px solid #ffffff24}
+#selectionInfo b{color:var(--paper)}
+#townUI #trouble,#advice{color:#ffb394}
+#townUI #trouble{padding:2px;font-size:12px}
+#stocks div,#reserves div{border-bottom:1px dotted #58717c66;padding:3px 2px}
+.trade{margin:10px 0}
+#townUI .trade button{font-size:12px;padding:7px 1px}
+.building #notice{top:77px;z-index:3}
+.building #load{z-index:5}
+@media(max-height:810px){
+ #townPanel{padding:7px 11px}
+ .task{margin:5px 0;padding:6px 10px}
+ #townHeading,#selectionInfo:not(:empty){margin:5px 0;padding:5px 0}
+ #civic,#selectionInfo{line-height:1.5;font-size:12px}
+ #townUI .lotCard img{height:7.65vh}
+ #townUI button{padding:6px}
+}
+@media(max-width:1210px){
+ #townUI #townTabs button{font-size:13px;padding:8px}
+ #townTabs{gap:3px}
+ #ledger{padding:0 6px}
+ #sum span{padding-left:6px}
+ #sum b{font-size:15px}
+}
+@media(max-width:960px){
+ #sum{flex-wrap:wrap;gap:2px}
+ #sum span{font-size:11px;flex-basis:20%}
+ #sum b{font-size:12px;display:inline;margin-left:3px}
+ #townPanel{padding:8px}
+ .lotCard span{flex-wrap:wrap}
+ #townUI #townTabs button{font-size:12px;padding:6px}
+ #ledger button{padding:4px}
+}

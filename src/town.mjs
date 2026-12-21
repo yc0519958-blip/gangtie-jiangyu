@@ -1,0 +1,164 @@
+// Coordinates are in 16 m lots relative to the southern gate.
+export const origin=[-3792,1152],pitch=16
+export const goods={food:'粮食',wood:'木材',stone:'石料',ore:'铁矿',steel:'钢铁',ration:'军粮'}
+export const groups=['城镇','农业','工业','军备']
+export const catalog={}
+function add(id,name,cost,w,d,jobs,power,info,recipe={}){
+ const category=Math.floor(Object.keys(catalog).length/6)
+ catalog[id]={id,name,cost,w,d,jobs,power,info,category,...recipe}
+}
+add('home','独栋民居',480,1,1,0,1,'提供 40 个居住名额')
+add('flat','花园公寓',1600,1,1,0,3,'提供 120 个居住名额')
+add('market','集市',950,1,1,6,2,'出售 4 粮食，获得 90 资金',{use:{food:4},cash:90})
+add('water','供水站',900,1,1,4,1,'供水覆盖 320 人')
+add('power','热电厂',1400,2,1,6,0,'提供 40 电力')
+add('hall','市政厅',2100,2,1,10,3,'每级税收提高 20%，最多 60%')
+add('wheat','小麦农场',680,2,2,7,1,'收获 18 粮食',{make:{food:18}})
+add('corn','玉米农场',930,2,2,9,2,'收获 24 粮食',{make:{food:24}})
+add('veg','蔬菜园',450,1,1,4,1,'收获 8 粮食',{make:{food:8}})
+add('cow','牧牛场',1250,2,2,8,2,'消耗 6 粮食，制成 5 军粮',{use:{food:6},make:{ration:5}})
+add('hen','养鸡场',760,1,1,5,1,'消耗 3 粮食，制成 2 军粮',{use:{food:3},make:{ration:2}})
+add('silo','粮仓',740,1,1,2,0,'粮食和军粮容量各增加 500')
+add('wood','伐木场',620,1,1,6,1,'产出 10 木材',{make:{wood:10}})
+add('quarry','采石场',780,1,1,7,2,'产出 8 石料',{make:{stone:8}})
+add('mine','铁矿井',1050,1,1,10,3,'产出 8 铁矿',{make:{ore:8}})
+add('mill','炼钢厂',1700,2,1,12,5,'消耗 6 铁矿，产出 4 钢铁',{use:{ore:6},make:{steel:4}})
+add('food','食品厂',1100,1,1,6,2,'消耗 8 粮食，制成 6 军粮',{use:{food:8},make:{ration:6}})
+add('depot','物流仓库',800,1,1,3,1,'木材、石料、铁矿、钢铁容量各增加 400')
+add('camp','兵营',1100,1,1,8,2,'消耗 3 军粮，训练 3 名预备兵',{use:{ration:3},make:{recruit:3}})
+add('tank','战车工厂',2200,2,1,14,4,'消耗 5 钢铁，组装 1 辆泰坦',{use:{steel:5},make:{armor:1}})
+add('army','军需库',1200,1,1,6,1,'消耗 6 军粮，运往前线换取 80 战备金',{use:{ration:6},make:{fund:80}})
+add('repair','维修站',1500,1,1,8,2,'消耗 2 钢铁，制成 1 个维修包',{use:{steel:2},make:{kit:1}})
+add('gun','城防炮塔',1500,1,1,5,2,'主城每级额外获得 100 耐久，上限 600')
+add('air','军用机场',3200,3,2,20,6,'消耗 8 钢铁和 4 军粮，组装 1 架隼影',{use:{steel:8,ration:4},make:{jet:1}})
+catalog.road={id:'road',name:'道路',cost:40,w:1,d:1,jobs:0,power:0,info:'连接到北侧城门，沿路建筑才能运转'}
+export const key=(x,z)=>x+','+z
+export const inside=(x,z)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=-4&&x<=16&&z>=0&&z<=18
+export const point=(x,z)=>({x:origin[0]+pitch*x,z:origin[1]+pitch*z})
+export const lot=p=>[Math.round((p.x-origin[0])/pitch),Math.round((p.z-origin[1])/pitch)]
+export function size(b){
+ const {w,d}=catalog[b.id]
+ return b.rot%2?[d,w]:[w,d]
+}
+export function each(b,cb){
+ const [w,d]=size(b)
+ for(let x=b.x;x<b.x+w;x++)for(let z=b.z;z<b.z+d;z++)cb(x,z)
+}
+export function startTown(){
+ const plots=[]
+ const put=(id,x,z,rot=0)=>plots.push({id,x,z,rot,lv:1})
+ for(let z=0;z<=10;z++)put('road',0,z)
+ for(let x=-2;x<=11;x++){
+  if(x!==0)put('road',x,4)
+  if(x>0)put('road',x,9)
+ }
+ for(let z=5;z<9;z++)put('road',5,z)
+ put('depot',1,1,3);put('power',-2,2,1);put('water',1,3)
+ put('home',2,3);put('home',3,3);put('home',4,3);put('home',1,5)
+ put('market',4,5);put('veg',1,6,3);put('silo',6,5,3)
+ put('wheat',7,2,2);put('corn',9,2,2);put('wheat',7,5);put('cow',9,5)
+ put('wood',-1,5,1);put('quarry',-1,6,1);put('home',1,8);put('home',2,8)
+ put('hen',6,7,3)
+ return {version:1,plots,money:50000,pop:100,stock:{food:180,wood:100,stone:80,ore:0,steel:0,ration:30,recruit:0,armor:0,jet:0,fund:0,kit:0},turn:0,policy:0,stage:0}
+}
+export function readTown(raw){
+ const t=JSON.parse(raw)
+ const valid=n=>Number.isSafeInteger(n)&&n>=0
+ if(t?.version!==1||!Array.isArray(t.plots)||![t.money,t.pop,t.turn,t.stage,...Object.keys(startTown().stock).map(k=>t.stock[k])].every(valid)||![0,1,2].includes(t.policy))throw Error('家园记录异常')
+ const used=new Set()
+ for(const b of t.plots){
+  if(!inside(b.x,b.z)||typeof b.id!=='string'||!Object.hasOwn(catalog,b.id)||![0,1,2,3].includes(b.rot)||![1,2,3].includes(b.lv))throw Error('建筑记录异常')
+  each(b,(x,z)=>{if(!inside(x,z)||used.has(key(x,z)))throw Error('地块记录异常');used.add(key(x,z))})
+ }
+ if(t.pop>50000||t.money>1e13||t.stage>goals.length||t.plots.some(b=>b.id==='road'&&(b.lv!==1||b.rot!==0)))throw Error('存档格式错误')
+ if(!t.plots.some(b=>!b.x&&!b.z&&b.id==='road'))throw Error('缺少城门')
+ return {version:1,plots:t.plots.map(({id,x,z,rot,lv})=>({id,x,z,rot,lv})),money:t.money,pop:t.pop,
+  stock:Object.fromEntries(Object.keys(startTown().stock).map(k=>[k,t.stock[k]])),turn:t.turn,policy:t.policy,stage:t.stage}
+}
+const dirs=[[0,-1],[1,0],[0,1],[-1,0]]
+export function network(t){
+ const tiles=new Map(),roads=new Map(),links=new Map()
+ for(const b of t.plots)each(b,(x,z)=>tiles.set(key(x,z),b))
+ const root=tiles.get('0,0')
+ roads.set(root,null)
+ for(const b of roads.keys()){
+  links.set(b,b)
+  for(const [dx,dz] of dirs){
+   const n=tiles.get(key(b.x+dx,b.z+dz))
+   if(n?.id==='road'&&!roads.has(n))roads.set(n,b)
+   if(n&&!links.has(n))links.set(n,b)
+  }
+ }
+ return {tiles,roads,links}
+}
+export function bill(b){
+ const c=catalog[b.id]
+ if(b.id==='road')return {money:c.cost}
+ const factor=b.lv
+ return {money:c.cost*factor,wood:Math.ceil(c.cost/140)*factor,stone:Math.floor(c.cost/150)*factor}
+}
+export function afford(t,cost){
+ for(const [k,v] of Object.entries(cost))if((k==='money'?t.money:t.stock[k])<v)return (goods[k]||'资金')+'不足，可在物资栏采购'
+ return ''
+}
+export function pay(t,cost){
+ for(const [k,v] of Object.entries(cost))if(k==='money')t.money-=v;else t.stock[k]-=v
+}
+export function inspect(t,net){
+ const active=new Map(),reason=new Map()
+ let jobs=0,energy=12,used=0,water=100,housing=100
+ const priority=['power','water','home','flat','wheat','corn','veg','wood','quarry','silo','depot','hall']
+ const rank=b=>priority.includes(b.id)?priority.indexOf(b.id):99
+ for(const b of [...t.plots].sort((a,b)=>rank(a)-rank(b))){
+  const c=catalog[b.id]
+  if(!net.links.has(b)){reason.set(b,'尚未连接城门道路');continue}
+  const j=c.jobs*b.lv,e=c.power*b.lv
+  if(jobs+j>t.pop){reason.set(b,'缺少工人，建设住宅并供水');continue}
+  if(used+e>energy){reason.set(b,'电力不足，增建热电厂');continue}
+  jobs+=j;used+=e
+  active.set(b.id,(active.get(b.id)||0)+b.lv)
+  if(b.id==='power')energy+=40*b.lv
+  if(b.id==='water')water+=320*b.lv
+  if(b.id==='home'||b.id==='flat')housing+=(b.id==='home'?40:120)*b.lv
+ }
+ const count=id=>active.get(id)||0
+ const foodCap=300+count('silo')*500,cap=200+count('depot')*400
+ const limits={food:foodCap,ration:foodCap,wood:cap,stone:cap,ore:cap,steel:cap,armor:10,jet:6,recruit:100,fund:2000,kit:8}
+ return {jobs,used,energy,water,housing,reason,count,limits}
+}
+export function cycle(t,net){
+ const a=inspect(t,net),s=t.stock
+ let demand=Math.ceil(t.pop/24),fed=s.food>=demand
+ s.food=Math.max(0,s.food-demand)
+ const cap=Math.min(a.water,a.housing)
+ const growth=!fed?-6:t.pop>cap?-4:t.policy===1?9:t.policy===2?3:6
+ t.pop=Math.max(60,growth>0?Math.min(cap,t.pop+growth):t.pop+growth)
+ const tax=Math.round(t.pop*.6*(1+.2*Math.min(3,a.count('hall')))*[1,1.3,.8][t.policy]*(fed?1:.5))
+ let trade=0,maintenance=0
+ const notices=new Map()
+ for(const b of t.plots){
+  const c=catalog[b.id]
+  if(a.reason.has(b)||b.id==='road')continue
+  maintenance+=Math.ceil(c.cost/330)*b.lv
+  const n=b.lv*(t.policy===2&&c.category===3&&t.turn%2===1?2:1)
+  for(let i=0;i<n;i++){
+   const missing=Object.keys(c.use||{}).find(k=>s[k]<c.use[k])
+   if(missing){notices.set(b,'缺少'+goods[missing]);break}
+   if(c.make&&Object.keys(c.make).some(k=>s[k]+c.make[k]>a.limits[k])){notices.set(b,'仓储已满，暂停生产');break}
+   pay(t,c.use||{})
+   for(const [k,v] of Object.entries(c.make||{}))s[k]+=v
+   trade+=c.cash||0
+  }
+ }
+ const profit=tax+trade-maintenance
+ t.money=Math.max(0,t.money+profit);t.turn++
+ return {profit,tax,trade,maintenance,fed,notices}
+}
+export const goals=[
+ ['home',7,'增建一栋民居'],['veg',2,'开辟第二座菜园'],['mine',1,'开发铁矿'],['mill',1,'冶炼钢铁'],['food',1,'加工军粮'],['camp',1,'训练预备兵'],['tank',1,'组装泰坦坦克'],['army',1,'建立前线补给']
+]
+export function progress(t,a){
+ while(t.stage<goals.length&&a.count(goals[t.stage][0])>=goals[t.stage][1]){
+  t.money+=500;t.stage++
+ }
+}
