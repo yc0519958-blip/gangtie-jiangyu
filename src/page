@@ -1,4 +1,4 @@
-<!doctype html><html lang=zh-CN><meta charset=UTF-8><meta name=viewport content="width=device-width,initial-scale=1"><title>钢铁疆域 · 家园崛起</title><!-- Terrain textures, Poly Haven CC0: grass_ground, rock_face_03, snow_02, river_small_rocks, aerial_sand, aerial_ground_rock, aerial_asphalt_01 | https://polyhaven.com/textures -->
+<!doctype html><html lang=zh-CN><meta charset=UTF-8><meta name=viewport content="width=device-width,initial-scale=1"><title>钢铁疆域 · 钟楼街市</title><!-- Terrain textures, Poly Haven CC0: grass_ground, rock_face_03, snow_02, river_small_rocks, aerial_sand, aerial_ground_rock, aerial_asphalt_01 | https://polyhaven.com/textures -->
 <style>
 *{box-sizing:border-box}body{--rail:236px;--gold:#ffca77;background:#10171a;color:#f5f2e9;font:14px "Microsoft YaHei",sans-serif;margin:0;overflow:hidden;user-select:none}#field,#fx{display:block;position:absolute;inset:0;touch-action:none}#fx{pointer-events:none}#field{cursor:crosshair}header,aside,footer,#notice,#end,#load{position:absolute}
 header,aside,footer{background:linear-gradient(120deg,#19262bf7,#0b141bf7);box-shadow:0 4px 25px #0005;border:1px solid #81929645}
@@ -83,4 +83,3 @@ button.active{border-color:#ffc472!important;background:#62472c!important}
 <div id="dossier"><em id="serial"></em><h1 id="designation"></h1><b id="type"></b><p id="detail"></p><span id="stats"></span></div>
 <nav id="choices"></nav><button id="exit">返回战场　×</button>
 <div id="desk"><button id="prev">〈</button>拖动旋转　滚轮缩放<button id="spin">自动旋转</button><button id="next">〉</button></div></section><div id="load"><h2>正在装载曙光新城</h2>家园经营　·　工业生产　·　军团出征</div><script>
-

@@ -1,7 +1,7 @@
 {
   "name": "gangtie-jiangyu",
   "version": "1.0.0",
-  "description": "钢铁疆域 · 家园崛起",
+  "description": "钢铁疆域 · 钟楼街市",
   "private": true,
   "scripts": {
     "build": "node build.cjs",

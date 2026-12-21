@@ -1,6 +1,6 @@
 // Coordinates are in 16 m lots relative to the southern gate.
 export const origin=[-3792,1152],pitch=16
-export const goods={food:'粮食',wood:'木材',stone:'石料',ore:'铁矿',steel:'钢铁',ration:'军粮'}
+export const goods={food:'粮食',wood:'木材',stone:'石料',ore:'铁矿',steel:'钢铁',ration:'军粮',flour:'面粉',bread:'面包',flax:'亚麻',cloth:'布料',clothes:'成衣'}
 export const groups=['城镇','农业','工业','军备']
 export const catalog={}
 function add(id,name,cost,w,d,jobs,power,info,recipe={}){
@@ -31,6 +31,12 @@ add('army','军需库',1200,1,1,6,1,'消耗 6 军粮，运往前线换取 80 战
 add('repair','维修站',1500,1,1,8,2,'消耗 2 钢铁，制成 1 个维修包',{use:{steel:2},make:{kit:1}})
 add('gun','城防炮塔',1500,1,1,5,2,'主城每级额外获得 100 耐久，上限 600')
 add('air','军用机场',3200,3,2,20,6,'消耗 8 钢铁和 4 军粮，组装 1 架隼影',{use:{steel:8,ration:4},make:{jet:1}})
+add('wind','风车磨坊',720,1,1,4,0,'消耗 8 粮食，磨成 6 面粉',{use:{food:8},make:{flour:6}})
+add('bakery','面包房',810,1,1,5,1,'消耗 4 面粉，烤出 8 面包',{use:{flour:4},make:{bread:8}})
+add('flax','亚麻田',600,2,2,7,1,'收获 10 亚麻',{make:{flax:10}})
+add('loom','织布坊',980,1,1,5,2,'消耗 6 亚麻，织出 6 布料',{use:{flax:6},make:{cloth:6}})
+add('tailor','裁缝铺',1150,1,1,5,1,'消耗 5 布料，缝制 5 成衣',{use:{cloth:5},make:{clothes:5}})
+add('garden','喷泉广场',920,1,1,2,1,'每级为附近住宅提供休闲服务，提升幸福度')
 catalog.road={id:'road',name:'道路',cost:40,w:1,d:1,jobs:0,power:0,info:'连接到北侧城门，沿路建筑才能运转'}
 export const key=(x,z)=>x+','+z
 export const inside=(x,z)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=-4&&x<=16&&z>=0&&z<=18
@@ -54,15 +60,16 @@ export function startTown(){
  }
  for(let z=5;z<9;z++)put('road',5,z)
  put('depot',1,1,3);put('power',-2,2,1);put('water',1,3)
- put('home',2,3);put('home',3,3);put('home',4,3);put('home',1,5)
- put('market',4,5);put('veg',1,6,3);put('silo',6,5,3)
+ put('home',2,3);put('home',3,3);put('home',4,5,2);put('home',1,5,2)
+ put('market',4,3);put('hall',5,3);put('veg',1,6,3);put('silo',6,5,3)
  put('wheat',7,2,2);put('corn',9,2,2);put('wheat',7,5);put('cow',9,5)
  put('wood',-1,5,1);put('quarry',-1,6,1);put('home',1,8);put('home',2,8)
- put('hen',6,7,3)
- return {version:1,plots,money:50000,pop:100,stock:{food:180,wood:100,stone:80,ore:0,steel:0,ration:30,recruit:0,armor:0,jet:0,fund:0,kit:0},turn:0,policy:0,stage:0}
+ put('hen',6,7,3);put('garden',3,5,2);put('wind',6,8);put('bakery',3,8)
+ return {version:1,plots,money:50000,pop:100,stock:{food:180,wood:100,stone:80,ore:0,steel:0,ration:30,recruit:0,armor:0,jet:0,fund:0,kit:0,flour:0,bread:0,flax:0,cloth:0,clothes:0},turn:0,policy:0,stage:0}
 }
 export function readTown(raw){
  const t=JSON.parse(raw)
+ if(t?.stock)for(const k of ['bread','flour','flax','cloth','clothes'])t.stock[k]??=0
  const valid=n=>Number.isSafeInteger(n)&&n>=0
  if(t?.version!==1||!Array.isArray(t.plots)||![t.money,t.pop,t.turn,t.stage,...Object.keys(startTown().stock).map(k=>t.stock[k])].every(valid)||![0,1,2].includes(t.policy))throw Error('家园记录异常')
  const used=new Set()
@@ -123,17 +130,66 @@ export function inspect(t,net){
  }
  const count=id=>active.get(id)||0
  const foodCap=300+count('silo')*500,cap=200+count('depot')*400
- const limits={food:foodCap,ration:foodCap,wood:cap,stone:cap,ore:cap,steel:cap,armor:10,jet:6,recruit:100,fund:2000,kit:8}
- return {jobs,used,energy,water,housing,reason,count,limits}
+ const limits={flour:foodCap,bread:foodCap,flax:cap,cloth:cap,clothes:cap,food:foodCap,ration:foodCap,wood:cap,stone:cap,ore:cap,steel:cap,armor:10,jet:6,recruit:100,fund:2000,kit:8}
+ const life=neighbourhood(t,net,reason,water)
+ return {jobs,used,energy,water,housing,reason,count,limits,life}
+}
+// Multi-source walking distance on the connected road network.
+function influence(t,net,reason,id){
+ const remaining=new Map(),q=[]
+ for(const b of t.plots){
+  if(b.id!==id||reason.has(b))continue
+  const r=net.links.get(b)
+  const range=(id==='garden'?4:6)+2*(b.lv-1)
+  remaining.set(r,Math.max(remaining.get(r)||0,range));q.push(r)
+ }
+ for(const r of q){
+  const left=remaining.get(r)-1
+  if(left<0)continue
+  for(const [dx,dz] of dirs){
+   const p=net.tiles.get(key(r.x+dx,r.z+dz))
+   if(net.roads.has(p)&&(remaining.get(p)??-1)<left){remaining.set(p,left);q.push(p)}
+  }
+ }
+ return remaining
+}
+export function neighbourhood(t,net,reason,water){
+ const shops=influence(t,net,reason,'market'),parks=influence(t,net,reason,'garden')
+ const homes=new Map(),demand={bread:Math.ceil(t.pop/55),clothes:Math.ceil(t.pop/88)}
+ const supplied={bread:t.stock.bread>=demand.bread,clothes:t.stock.clothes>=demand.clothes}
+ const fed=t.stock.food>=Math.ceil(t.pop/24),watered=water>=t.pop
+ let total=0,served=0
+ for(const b of t.plots){
+  if(!['home','flat'].includes(b.id))continue
+  const road=net.links.get(b),market=shops.has(road),garden=parks.has(road)
+  const needs={供水:watered,口粮:fed,集市:market,广场:garden,面包:market&&supplied.bread,成衣:market&&supplied.clothes}
+  const score=reason.has(b)?0:Math.round(Object.values(needs).filter(Boolean).length*100/6)
+  if(market&&!reason.has(b))served++
+  total+=score
+  homes.set(b,{needs,score})
+ }
+ const mood=Math.round(total/Math.max(1,homes.size))
+ return {homes,mood,served,demand,supplied,bonus:Math.floor(mood/10)*2}
+}
+export function promote(b,a){
+ if(!a.life.homes.has(b))return ''
+ if(a.reason.has(b))return a.reason.get(b)
+ const needs=a.life.homes.get(b).needs
+ const required=b.lv===1?['供水','口粮','集市']:['供水','口粮','集市','面包','成衣']
+ const missing=required.filter(k=>!needs[k])
+ return missing.length?'住宅升级还需要'+missing.join('、'):''
 }
 export function cycle(t,net){
  const a=inspect(t,net),s=t.stock
  let demand=Math.ceil(t.pop/24),fed=s.food>=demand
  s.food=Math.max(0,s.food-demand)
+ if(a.life.served)for(const [k,v] of Object.entries(a.life.demand)){
+  if(a.life.supplied[k])s[k]-=v
+ }
  const cap=Math.min(a.water,a.housing)
  const growth=!fed?-6:t.pop>cap?-4:t.policy===1?9:t.policy===2?3:6
  t.pop=Math.max(60,growth>0?Math.min(cap,t.pop+growth):t.pop+growth)
- const tax=Math.round(t.pop*.6*(1+.2*Math.min(3,a.count('hall')))*[1,1.3,.8][t.policy]*(fed?1:.5))
+ const tax=Math.round(t.pop*.6*(1+a.life.bonus/100)*(1+.2*Math.min(3,a.count('hall')))*[1,1.3,.8][t.policy]*(fed?1:.5))
  let trade=0,maintenance=0
  const notices=new Map()
  for(const b of t.plots){

@@ -1759,7 +1759,7 @@ function hud(){
  $('directions').textContent=mode=='ready'?'开战后自动采矿和进攻，右键指定目标。':mode=='paused'?'已暂停。可拖动地图、拉近查看模型。':'占领据点后可增建采矿场。点击「矿车」查看矿车运输。'
 }
 function createTown(){
- city=homeland({world,gpu,canopy,reset:resetCamera,notify:say,refresh:()=>dirty=true,
+ city=homeland({world,gpu,canopy,close:()=>scale<330&&Math.abs(cx+3696)<550&&Math.abs(cz-1296)<550,reset:resetCamera,notify:say,refresh:()=>dirty=true,
   conflict:()=>({paused:mode==='paused',started:mode!=='ready',units:mine().length}),
   field:()=>mode==='fight'?front():$('home').click(),
   obstruct:p=>units.some(u=>!u.air&&dist(u,p)<15),
