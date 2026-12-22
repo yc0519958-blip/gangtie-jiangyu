@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {catalog,startTown,cycle,network,inspect,readTown,bill,pay,afford,point,lot} from '../src/town.mjs'
 
 const t=startTown(),net=network(t)
-assert.equal(Object.keys(catalog).length,31)
+assert.equal(Object.keys(catalog).length,36)
 assert.deepEqual(lot(point(-4,18)),[-4,18])
 assert.deepEqual(readTown(JSON.stringify(t)),t)
 assert.equal(inspect(t,net).reason.size,0)

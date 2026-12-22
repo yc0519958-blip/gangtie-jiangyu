@@ -1749,7 +1749,11 @@ function hud(){
  $('worth').textContent=Math.floor(gold)+' 资金';industryHUD()
  $('status').innerHTML='主城 Lv.'+lvl+'　耐久 '+Math.ceil(Math.max(0,forts[0].hp/forts[0].max)*100)+'%<br>'+(production.length?'生产队列 '+production.length+'　'+roster[production[0].id].name+' '+Math.ceil(production[0].at-clock)+' 秒':'矿车每趟 +'+income()+'　占点奖励 180')
  $('cost').textContent=lvl>=3?'已达最高等级':(200+200*lvl)+' 资金'
- $('train').disabled=gold<roster[chosen].cost||n+production.length>=20||production.length>=5||mode!='fight'
+ if(chosen===1&&city){
+  $('train').textContent=city.canFly?'调遣隼影 · 1 架':'前往家园造飞机'
+  $('brief').textContent='隼影需要机体、发动机、仪表组与军粮'
+  $('train').disabled=mode==='paused'||mode==='end'||city.canFly&&n+production.length>=20
+ }else $('train').disabled=gold<roster[chosen].cost||n+production.length>=20||production.length>=5||mode!='fight'
  $('build').disabled=lvl>=3||gold<200+200*lvl||mode!='fight'
  $('repair').disabled=gold<120||clock<cd||mode!='fight'
  $('repair').textContent=cd>clock?'维修 '+Math.ceil(cd-clock)+'s':'维修 120'
@@ -1817,7 +1821,7 @@ $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'音效关':'�
 $('reset').onclick=()=>{if(mode=='ready'||confirm('重新开始赤河会战？'))location.reload()}
 $('replay').onclick=()=>location.reload()
 $('hold').onclick=()=>{for(let u of selection){u.order='hold';u.goal=null}commandMarker.visible=false;say('所选战车原地防守')}
-$('train').onclick=()=>{let u=roster[chosen];gold-=u.cost;production.push({id:chosen,at:Math.max(clock,production.at(-1)?.at||0)+Math.ceil(u.time*(works?.65:1))});say('开始生产'+u.name);hud()}
+$('train').onclick=()=>{if(chosen===1)return city.fly();let u=roster[chosen];gold-=u.cost;production.push({id:chosen,at:Math.max(clock,production.at(-1)?.at||0)+Math.ceil(u.time*(works?.65:1))});say('开始生产'+u.name);hud()}
 $('book').onclick=()=>show(chosen)
 $('repair').onclick=()=>{let a=mine().filter(u=>u.hp<u.max)
  if(!a.length&&forts[0].hp>=forts[0].max)return say('战车和主城耐久已满')
@@ -2008,7 +2012,7 @@ function museum(){
  item.center=b.getCenter(new V());item.size=b.getSize(new V());item.obj.visible=false
  item.obj.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});studio.add(item.obj)
  }
- $('roster').innerHTML=roster.map((u,i)=>'<button class="pick" id="p'+i+'" title="'+u.role+' · '+u.desc+'"><img src="'+thumbs[i]+'"><span>'+u.name+'<small>'+u.cost+'</small></span></button>').join('')+'<button id="gallery">装备<br>图鉴</button>'
+ $('roster').innerHTML=roster.map((u,i)=>'<button class="pick" id="p'+i+'" title="'+u.role+' · '+u.desc+'"><img src="'+thumbs[i]+'"><span>'+u.name+'<small>'+(i===1?'家园':u.cost)+'</small></span></button>').join('')+'<button id="gallery">装备<br>图鉴</button>'
  $('choices').innerHTML=catalog.map((u,i)=>'<button id="g'+i+'"><img src="'+thumbs[i]+'">'+u.name+'</button>').join('')
  roster.forEach((u,i)=>$('p'+i).onclick=()=>choose(i))
  catalog.forEach((u,i)=>$('g'+i).onclick=()=>show(i))

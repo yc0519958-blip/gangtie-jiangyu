@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {masonry,flags,boards,setts} from './oldtown.mjs'
 
-export const worksIds=new Set(['tank','camp','army','repair','air','gun','mill','power','depot','food','mine','wood','quarry'])
+export const worksIds=new Set(['school','college','frame','engine','dial','tank','camp','army','repair','air','gun','mill','power','depot','food','mine','wood','quarry'])
 const cube=new T.BoxGeometry(),drum=new T.CylinderGeometry(.5,.5,1,18),rod=new T.CylinderGeometry(.5,.5,1,8)
 const ore=new T.DodecahedronGeometry(.5,0),finial=new T.ConeGeometry(.5,1,12),ball=new T.IcosahedronGeometry(.5,1)
 const spire=new T.CylinderGeometry(.12,.707,1,4,1,false,Math.PI/4)
@@ -11,7 +11,7 @@ const stone=0xc6af8a,ivory=0xead3a1,brick=0x90422a,rust=0x733c2d,slate=0x435866,
 const metal=7,glass=8,lit=9,roofing=10,bulb=11,half=Math.PI/2
 
 export function district(id,lv,part,kit,tree,plumes,r){
- const xMax=id==='air'?24:['tank','mill','power'].includes(id)?16:8,zMax=id==='air'?16:8
+ const xMax=id==='air'?24:['tank','mill','power','college'].includes(id)?16:8,zMax=id==='air'?16:8
  const box=(x,y,z,w,h,d,c,tag=0,rx=0,ry=0,rz=0)=>part(x,y,z,w,h,d,c,cube,rz,rx,ry,tag)
  const pipe=(x,y,z,w,h,c,geo=drum)=>part(x,y,z,w,h,w,c,geo,0,0,0,metal)
  const wheel=(x,y,z,w,d,c,g=drum)=>part(x,y,z,w,d,w,c,g,0,half,0,metal)
@@ -311,7 +311,102 @@ export function district(id,lv,part,kit,tree,plumes,r){
  }
  box(0,.144,0,xMax*2-.12,.295,zMax*2-.12,0x937e67,flags)
  for(const j of [-1,1])box(0,.26,j*(zMax-.27),2*xMax-.4,.106,.39,0x665347,setts)
- if(id==='tank'){
+ if(id==='college'||id==='school'){
+  const grand=id==='college',w=grand?25.56:11.32,h=grand?9.88:7.66
+  hall(0,-1.04,w,7.42,h,grand?7:3,grand?0xc19462:brick,2,true)
+  roof(0,-1.04,w+.79,7.91,h+.17,3.06,grand?copper:slate)
+  for(const s of [-1,1]){
+   const face=-1.04+s*3.71
+   for(let j=0;j<3;j++)box(0,.39+j*.21,face+s*(1.48-.29*j),5.53-j*.38,.24,2.44-j*.55,stone,flags)
+   for(let k of [-2,-1,1,2]){
+    const x=k*1.11,z=face+s*1.33
+    pipe(x,3.11,z,.413,4.49,ivory)
+    for(const y of [1.16,4.96])pipe(x,y,z,.672,.34,stone)
+   }
+   box(0,5.27,face+s*.98,5.89,.42,1.98,ivory)
+   box(0,5.59,face+s*.98,6.16,.187,2.22,iron)
+   box(0,2.75,face+s*.31,2.04,3.84,.29,0x593a29,boards)
+   for(const k of [-1,1]){
+    box(k*.45,3.41,face+s*.48,.74,1.56,.12,light,lit)
+    lamp(k*1.33,3.66,face+s*.43)
+   }
+   window(0,h-1.85,face,s,2.33,2.17,true)
+   if(grand){
+    const x=s*11.11
+    hall(x,-.6,4.88,9.12,10.56,2,rust,2)
+    roof(x,-.6,5.47,9.54,10.79,2.85,copper)
+    tree(s*14.51,.36,6.63)
+    kit.bench(s*6.75,5.54,0)
+    for(let j=0;j<5;j++)part(s*(8.9+j*.92),.91,6.28,1.56,1.36,1.68,0x4f7036,ball)
+   }
+   kit.lantern(s*(grand?4.44:5.31),5.57)
+  }
+  if(grand){
+   // Copper observatory above the central lecture hall.
+   pipe(0,12.89,-1,6.29,2.89,stone)
+   for(let j=0;j<16;j++){
+    const a=j*Math.PI/8
+    box(3.12*Math.sin(a),13.17,-1+3.12*Math.cos(a),.81,1.64,.18,0xb59057,lit,0,a)
+   }
+   for(const y of [12.17,14.26])pipe(0,y,-1,6.86,.32,ivory)
+   part(0,14.61,-1,6.66,6.31,6.66,0x447563,new T.SphereGeometry(.5,24,10,0,Math.PI*2,0,half),0,0,0,metal)
+   for(let j=0;j<12;j++){
+    const a=j*Math.PI/6
+    for(let k=0;k<6;k++){
+     const p=k*Math.PI/12,q=p+Math.PI/12
+     beam(3.37*Math.cos(a)*Math.cos(p),14.61+3.21*Math.sin(p),-1+3.37*Math.sin(a)*Math.cos(p),3.37*Math.cos(a)*Math.cos(q),14.61+3.21*Math.sin(q),-1+3.37*Math.sin(a)*Math.cos(q),.099,0xab8850)
+    }
+   }
+   pipe(0,18.12,-1,.94,1.15,iron)
+   pipe(0,19.15,-1,.133,1.48,gold)
+   part(0,19.93,-1,.47,.47,.47,gold,ball)
+   for(let s of [-1,1]){
+    wheel(0,10.56,-1+s*4.03,2.37,.36,iron)
+    wheel(0,10.56,-1+s*4.24,2.03,.13,ivory)
+    for(let k of [-1,1])beam(0,10.56,-1+s*4.34,k*.65,10.85+k*.22,-1+s*4.34,.097,black)
+   }
+  }else{
+   antenna(3.81,-1,10.49)
+   tower(-6.36,-4.93,11.7,1.42)
+   crates(-4.5,5.49,2)
+   for(let k=0;k<3;k++)barrel(6.6,-2.1+k*1.39,k%2?iron:rust)
+  }
+ }else if(id==='frame'){
+  archHall(-1.78,-1.36,10.12,7.86,7.98,5.01)
+  crane(5.29,-.99,3.24,7.69,7.51)
+  for(let i=0;i<4;i++)box(5.25,.62+i*.312,-1.13,2.14,.277,6.55,wood,boards)
+  for(let s of [-1,1])box(-1.41,1.22,5.8+s*.58,9.56,.21,.16,wood)
+  for(let i=-5;i<=5;i++)box(-1.41+.92*i,1.2,5.8,.13,.21,2,ivory)
+  for(let i of [-1,1])box(-1.41+i*3,.72,5.8,.69,.91,1.41,iron)
+ }else if(id==='engine'||id==='dial'){
+  const motor=id==='engine'
+  hall(-1.65,-1.21,10.46,7.8,7.91,3,motor?brick:0xb9844d,2,true)
+  roof(-1.65,-1.21,11.13,8.3,8.14,2.91,motor?slate:copper,true)
+  for(let s of [-1,1]){
+   doorway(-1.65,-1.21+s*3.9,s,2.72,3.94)
+   window(-1.65,6.24,-1.21+s*3.9,s,2.23,1.78,true)
+  }
+  if(motor){
+   tower(5.77,-4.26,13.82,1.96)
+   vessel(5.7,-.23,5.65,3.27,0x98613e)
+   for(let j of [-1,1]){
+    const x=2.81+j*2.27
+    box(x,.64,5.76,3.14,.69,2.69,iron)
+    wheel(x,2.12,5.82,2.13,1.66,black)
+    wheel(x,2.12,6.74,1.86,.28,gold)
+    wheel(x,2.12,6.95,.69,.34,iron)
+    for(let i=0;i<9;i++){
+     const a=i*2*Math.PI/9
+     box(x+1.03*Math.sin(a),2.12+1.03*Math.cos(a),5.84,.42,.69,1.27,0x747b73,metal,0,0,-a)
+    }
+   }
+  }else{
+   observatory(5.02,-1.4,11.38)
+   crates(4.1,4.91,3)
+   kit.lantern(-6.54,6.21)
+   antenna(-4.8,-1.2,10.55)
+  }
+ }else if(id==='tank'){
   archHall(-5.42,-.5,13.06,9.88,8.87,6.18)
   vehicle(-5.42,-3.65,-1)
   hall(5.12,-1.09,7.07,7.94,6.61,3,rust)

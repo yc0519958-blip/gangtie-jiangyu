@@ -1,4 +1,4 @@
-<!doctype html><html lang=zh-CN><meta charset=UTF-8><meta name=viewport content="width=device-width,initial-scale=1"><title>钢铁疆域 · 曙光军工区</title><!-- Terrain textures, Poly Haven CC0: grass_ground, rock_face_03, snow_02, river_small_rocks, aerial_sand, aerial_ground_rock, aerial_asphalt_01 | https://polyhaven.com/textures -->
+<!doctype html><html lang=zh-CN><meta charset=UTF-8><meta name=viewport content="width=device-width,initial-scale=1"><title>钢铁疆域 · 工业学府</title><!-- Terrain textures, Poly Haven CC0: grass_ground, rock_face_03, snow_02, river_small_rocks, aerial_sand, aerial_ground_rock, aerial_asphalt_01 | https://polyhaven.com/textures -->
 <style>
 *{box-sizing:border-box}body{--rail:236px;--gold:#ffca77;background:#10171a;color:#f5f2e9;font:14px "Microsoft YaHei",sans-serif;margin:0;overflow:hidden;user-select:none}#field,#fx{display:block;position:absolute;inset:0;touch-action:none}#fx{pointer-events:none}#field{cursor:crosshair}header,aside,footer,#notice,#end,#load{position:absolute}
 header,aside,footer{background:linear-gradient(120deg,#19262bf7,#0b141bf7);box-shadow:0 4px 25px #0005;border:1px solid #81929645}

@@ -1,3 +1,5 @@
+import {crops} from './economy.mjs'
+import {beds,grow} from './harvest.mjs'
 import {district,worksIds} from './industrial.mjs'
 import {patina} from './patina.mjs'
 import {workshops,livestock} from './crafts.mjs'
@@ -7,12 +9,9 @@ import * as T from 'three'
 import {catalog,point,key,size,pitch} from './town.mjs'
 const cube=new T.BoxGeometry(),cylinder=new T.CylinderGeometry(.5,.5,1,16),cap=new T.ConeGeometry(.5,1,16),bush=new T.IcosahedronGeometry(.5,1)
 const asphalt=0x42484c,cream=0xf3dfad,tile=0xae4930,glass=0x284453,steel=0x62747c,brick=0xb95638,trim=0xe8e3cc,dark=0x303c42,amber=0xffbd51,slate=0x405563
-const cropHead=new T.IcosahedronGeometry(.5,0)
-const growth={value:1}
 const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.86})
 mat.onBeforeCompile=s=>{
- s.uniforms.growing=growth
- s.vertexShader='uniform float growing;attribute float crop;varying vec3 localP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalP=position; if(crop>.5){float maturity=smoothstep(0.,.8,growing);transformed.y=.3+(position.y-.3)*(.3+.7*maturity);vColor.rgb=mix(vec3(.14,.28,.032),vColor.rgb,maturity);}')
+ s.vertexShader='varying vec3 localP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalP=position;')
  s.fragmentShader='varying vec3 localP;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  vec3 gr=floor(localP*9.);
  float grain=fract(sin(dot(gr,vec3(7.143,31.715,55.23)))*4315.1);
@@ -111,8 +110,52 @@ export function geometry(id,variant){
    }
   }
   if(big){
-   shed(-9,-9,8,8,5,brick,slate);silo(-2,-10,7,4,trim)
-   tree(-13,-2,6);tree(13,13,6)
+   const colour=id==='cow'?0x7f4031:id==='corn'?0xc08b46:id==='flax'?0xc4ab80:brick
+   shed(-9,-9,8,8,5,colour,id==='corn'||id==='flax'?tile:slate);silo(-2,-10,7,4,trim)
+   for(let s of [-1,1]){
+    part(-9,4.78,-9+s*4.11,8.37,.31,.42,cream)
+    for(let i of [-1,1])part(-9+i*3.8,2.59,-9+s*4.17,.24,4.63,.28,trim)
+    part(-9,2.33,-13.17,3.72,3.99,.21,0x68351f,cube,0,0,0,5)
+    part(-9,2.33,-13.34,.19,3.99,.18,cream)
+    part(-9+s*.88,2.33,-13.33,.19,4.13,.18,cream,cube,s*.39)
+    part(-9+s*1.85,2.33,-13.31,.19,4.13,.18,cream)
+   }
+   part(-9,7.7,-9,1.76,1.73,1.57,cream)
+   for(let j of [-1,1]){
+    part(-9,7.98,-9+j*.813,1.29,.82,.11,dark)
+    for(let k=0;k<3;k++)part(-9,7.69+k*.24,-9+j*.9,1.31,.085,.11,cream)
+   }
+   kit.roof(-9,8.52,-9,2.14,2.03,.87,0x873a26)
+   part(-9,9.89,-9,.097,1.18,.097,dark)
+   part(-9.28,10.29,-9,.86,.32,.096,amber)
+   for(let j=0;j<8;j++){
+    const v=j*Math.PI/4
+    part(-2+2.01*Math.sin(v),3.71,-10+2.01*Math.cos(v),.099,6.77,.105,steel)
+   }
+   part(-2,7.1,-10,4.26,.18,4.26,dark,cylinder)
+   part(-2,8.69,-10,.59,.54,.59,steel,cylinder)
+   part(-2,8.99,-10,.83,.16,.83,dark,cylinder)
+   for(let j of [-1,1]){
+    part(-6.58+j*.62,2,-3+.91,.086,1.48,.137,cream)
+    part(-6.58+j*.62,2,-3-.91,.086,1.48,.137,cream)
+    part(-4.1,1.49,-3+j*.56,.13,.21,.19,amber)
+   }
+   part(-4.06,1.25,-3,.18,.63,.83,dark)
+   for(let j=0;j<4;j++)part(-3.95,1.03+j*.141,-3,.02,.052,.821,steel)
+   part(-4.71,2.02,-3,.141,1.01,.141,dark,cylinder)
+   if(animal){
+    for(let i=0;i<180;i++){
+     const x=r()*28-14,z=r()*26-12
+     if(x<1&&z<0)continue
+     part(x,.302,z,1.13+r()*1.6,.04,.72+r(),i%2?0x839640:0x7b8835,bush)
+    }
+    for(let i=0;i<2;i++){
+     const x=4.21+i*5.26
+     part(x,.67,-8,4.54,.72,1.36,0x604832)
+     part(x,1.04,-8,4.21,.081,1.1,i?0xaf8a43:0x557c80)
+    }
+   }
+   tree(-14.32,-3.78,5.24);tree(14.59,13,5.6)
   }else if(animal)shed(-2,-3,6,5,3,cream,tile)
   if(big){
    part(-6,1,-3,2.3,1.15,2,0x4b773b)
@@ -127,20 +170,7 @@ export function geometry(id,variant){
   if(animal){
    livestock(part,big,r)
   }else{
-   crop=1
-   const color=id==='flax'?[0x60914c,0x767fd7]:id==='corn'?[0x78912d,0xaabb36]:big?[0xd7982e,0xffcf58]:[0x52862c,0x88ae35]
-   for(let x=1.65-a;x<a-1.4;x+=1.28){
-    const low=x<1&&big?-2:1.52-b
-    for(let z=low;z<b-2;z+=1.64){
-     const h=(id==='corn'?1.8:big?1.05:.62)+r()*.32
-     if(big){
-      part(x,.3+h*.46,z,1.14,h*.93,1.81,color[0],bush)
-      for(let row=0;row<3;row++)part(x+.21*(r()-.5),.29+h,z+(row-1)*.54,1.02+r()*.15,.4+r()*.22,.69,r()<.93?color[1]:color[0],cropHead)
-     }else{
-      for(const s of [-1,1])part(x,.57,z+s*.45,.89,.89,.91,color[s>0?1:0],bush)
-     }
-    }
-   }
+   beds(id,part,r,v=>crop=v)
   }
  }else{
   part(0,.16,0,2*a-.24,.29,2*b-.24,0x918d7e,cube,0,0,0,flags)
@@ -207,7 +237,7 @@ export function township(world,canopy,close){
  const group=new T.Group(),lines=[],cars=[],blocks=new T.Group()
  world.add(group);group.name="Dawn Borough";group.add(blocks)
  const crowd=streetLife(group)
- const sources=[],rotors=[]
+ const sources=[],rotors=[],fields=[]
  const smoke=new T.InstancedMesh(new T.IcosahedronGeometry(.5,1),new T.MeshBasicMaterial({color:0xd3c7ad,transparent:true,opacity:.114,depthWrite:false}),192)
  smoke.frustumCulled=false;smoke.count=0;group.add(smoke)
  const puff=new T.Object3D()
@@ -221,18 +251,21 @@ export function township(world,canopy,close){
  const grid=new T.LineSegments(new T.BufferGeometry().setFromPoints(lines),new T.LineBasicMaterial({color:0xffedbc,transparent:true,opacity:.54}))
  const tile=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({transparent:true,opacity:.42,depthTest:false,depthWrite:false}))
  tile.renderOrder=20
+ const frame=new T.LineLoop(new T.BufferGeometry().setFromPoints([[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([x,z])=>new T.Vector3(x,0,z))),new T.LineBasicMaterial({color:0xffdd81,transparent:true,opacity:.94,depthTest:false}))
+ frame.renderOrder=21;group.add(frame)
  const ghost=new T.Mesh(cube,new T.MeshBasicMaterial({transparent:true,opacity:.65,vertexColors:true}))
  group.add(grid,tile,ghost)
  function hint(b,bad=false,build=false){
-  grid.visible=build;tile.visible=!!b;ghost.visible=!!b&&build&&!bad
+  grid.visible=build;tile.visible=!!b&&build;frame.visible=!!b&&!build;ghost.visible=!!b&&build&&!bad
   if(!b)return
   const [w,d]=size(b),p=point(b.x+(w-1)/2,b.z+(d-1)/2)
   tile.position.set(p.x,.44,p.z);tile.scale.set(pitch*w-.23,.15,pitch*d-.23)
+  frame.position.copy(tile.position);frame.scale.copy(tile.scale)
   tile.material.color.set(bad?0xff3827:build?0x61ffac:0xffbf48)
   if(ghost.visible){ghost.geometry=mesh(b.id,b.id==='road'?15:['home','flat','market','hall','bakery','loom','tailor'].includes(b.id)?Math.abs(b.x+2*b.z+1)%4:0).geometry;locate(ghost,b);ghost.position.y=.38}
  }
  function rebuild(t,net,a){
-  rotors.length=0;city=t;crowd.rebuild(t,net,a.reason);sources.length=0
+  fields.length=0;rotors.length=0;city=t;crowd.rebuild(t,net,a.reason);sources.length=0
   for(const o of instances)o.dispose()
   instances.length=0
   blocks.clear();cars.length=0
@@ -253,6 +286,7 @@ export function township(world,canopy,close){
    if(worksIds.has(b.id))v=b.lv-1
    const o=mesh(b.id,v);locate(o,b);blocks.add(o)
    if(!worksIds.has(b.id)&&!['home','flat','hall','market','bakery','loom','tailor'].includes(b.id))o.scale.y=1+.14*(b.lv-1)
+   if(crops[b.id])fields.push({o,b,stopped:a.reason.has(b)})
    if(b.id==='wind'){
     const blades=mesh('rotor')
     blades.position.set(0,10.5,4.24);blades.rotation.z=.39;o.add(blades)
@@ -284,7 +318,7 @@ export function township(world,canopy,close){
   })
  }
  function animate(t,phase=1){
-  growth.value=phase
+  grow(fields,t,phase,mat)
   for(const blades of rotors)blades.rotation.z=.421+t*.47
   const near=close()
   crowd.animate(t,city.pop,near)

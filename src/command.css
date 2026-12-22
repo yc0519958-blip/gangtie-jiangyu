@@ -229,3 +229,39 @@ body.cards #field{background:transparent}
 #townUI #stops button[aria-pressed=true]{border-color:#e5bc73;color:#ffdc90;background:#413724}
 #townUI #views #yard{color:#ffdb93;background:#473920ed}
 @media(max-width:1100px){#townUI #views button{padding:6px 8px}}
+
+#townUI #views #flightDemo{color:#ffe5aa;border-color:#c99c56;background:#4c3721ee}
+#townUI #views button{padding:6px 10px}
+#townUI #tab7{color:#ffe1a1;border-color:#bb9050}
+#townUI #tab7.active{background:#694922}
+#airPlan:not([hidden]){margin-bottom:6px;padding:9px;background:linear-gradient(140deg,#0a1e20,#193233);border:1px solid #7e8465;border-radius:4px}
+#airReport{font-size:12px;line-height:1.65;color:#dbd7bf}
+#airReport b{color:#ffe19d}
+#airReport small{float:right;color:#ffd999}
+.jetParts{display:grid;grid-template-columns:1fr 1fr;padding:4px 0;margin:3px 0;border-block:1px solid #d8c19142}
+#townUI #airNext{margin-top:6px;padding:6px}
+#townUI #shop.planes .lotCard{display:flex;align-items:center;justify-content:space-between}
+#townUI #shop.planes .lotCard img{width:48%;height:53px;object-fit:cover}
+#townUI #shop.planes .lotCard span{background:none;display:block;flex:auto;color:white;padding:0 3px 0 0;font-size:11px;text-shadow:0 1px 3px #000}
+#townUI #shop.planes .lotCard em{display:block;color:#ffdc90}
+#townUI #shop.planes .lotCard{background:linear-gradient(110deg,#907757,#253534 55%)}
+.farmActions{display:flex;gap:5px}
+#townUI .farmActions button{padding:6px;background:#493626;color:#ffdc9e;margin:6px 0}
+#townUI #airPlan:not([hidden])~#selectionInfo{line-height:1.55}
+#townUI #stops img{height:clamp(47px,7vh,77px)}
+@media(max-height:800px){
+ #townUI #stops img{height:43px}
+ #townUI #yardPanel p{margin:7px 0}
+ #townUI #shop.planes .lotCard img{height:42px}
+ #townUI #airPlan{padding:5px}
+}
+@media(max-width:1190px){#townUI #views button{padding:5px 6px;font-size:12px}}
+#jetRecipe{font-size:12px;color:#d5decc;line-height:1.7;margin-top:4px}
+#jetRecipe summary{cursor:pointer;color:#efcb8a;padding:3px 0}
+#jetRecipe[open]{border-top:1px solid #c4a47869;padding-bottom:5px}
+#townUI #shop.planes~#selectionInfo{font-size:12px}
+@media(max-height:780px){
+ #townUI:has(#airPlan:not([hidden])) .task:not(:has(#recommended:not([hidden]))){display:none}
+ #townUI:has(#airPlan:not([hidden])) #townHeading{padding-top:6px;margin:6px 0}
+ #townUI #shop.planes~#selectionInfo{margin-top:4px;padding-top:4px;line-height:1.42}
+}

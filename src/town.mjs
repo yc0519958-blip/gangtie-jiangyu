@@ -1,6 +1,7 @@
+import {skills,training,crops,parts,professions,teach,phaseOf,fieldStep} from './economy.mjs'
 // Coordinates are in 16 m lots relative to the southern gate.
 export const origin=[-3792,1152],pitch=16
-export const goods={food:'粮食',wood:'木材',stone:'石料',ore:'铁矿',steel:'钢铁',ration:'军粮',flour:'面粉',bread:'面包',flax:'亚麻',cloth:'布料',clothes:'成衣'}
+export const goods={food:'粮食',wood:'木材',stone:'石料',ore:'铁矿',steel:'钢铁',ration:'军粮',flour:'面粉',bread:'面包',flax:'亚麻',cloth:'布料',clothes:'成衣',...parts}
 export const groups=['城镇','农业','工业','军备']
 export const catalog={}
 function add(id,name,cost,w,d,jobs,power,info,recipe={}){
@@ -30,13 +31,18 @@ add('tank','战车工厂',2200,2,1,14,4,'消耗 5 钢铁，组装 1 辆泰坦',{
 add('army','军需库',1200,1,1,6,1,'消耗 6 军粮，运往前线换取 80 战备金',{use:{ration:6},make:{fund:80}})
 add('repair','维修站',1500,1,1,8,2,'消耗 2 钢铁，制成 1 个维修包',{use:{steel:2},make:{kit:1}})
 add('gun','城防炮塔',1500,1,1,5,2,'主城每级额外获得 100 耐久，上限 600')
-add('air','军用机场',3200,3,2,20,6,'消耗 8 钢铁和 4 军粮，组装 1 架隼影',{use:{steel:8,ration:4},make:{jet:1}})
+add('air','军用机场',3200,3,2,20,6,'机体 1、发动机 2、仪表组 1、军粮 4，组装 1 架隼影',{use:{frame:1,engine:2,dial:1,ration:4},make:{jet:1}})
 add('wind','风车磨坊',720,1,1,4,0,'消耗 8 粮食，磨成 6 面粉',{use:{food:8},make:{flour:6}})
 add('bakery','面包房',810,1,1,5,1,'消耗 4 面粉，烤出 8 面包',{use:{flour:4},make:{bread:8}})
 add('flax','亚麻田',600,2,2,7,1,'收获 10 亚麻',{make:{flax:10}})
 add('loom','织布坊',980,1,1,5,2,'消耗 6 亚麻，织出 6 布料',{use:{flax:6},make:{cloth:6}})
 add('tailor','裁缝铺',1150,1,1,5,1,'消耗 5 布料，缝制 5 成衣',{use:{cloth:5},make:{clothes:5}})
 add('garden','喷泉广场',920,1,1,2,1,'每级为附近住宅提供休闲服务，提升幸福度')
+add('school','机械技校',1350,1,1,5,2,'每 2 期用 2 面包培训 4 名技工，上限 24 人')
+add('college','工科大学',2600,2,1,8,3,'每 3 期用 3 面包将 2 名空闲技工培养成工程师，上限 12 人')
+add('frame','机体工坊',1550,1,1,7,2,'木材 4、钢铁 3、布料 2 → 机体 1',{use:{wood:4,steel:3,cloth:2},make:{frame:1}})
+add('engine','发动机厂',1960,1,1,9,4,'钢铁 2 → 发动机 1',{use:{steel:2},make:{engine:1}})
+add('dial','精密仪表厂',1800,1,1,8,3,'钢铁 1、布料 1 → 仪表组 1',{use:{steel:1,cloth:1},make:{dial:1}})
 catalog.road={id:'road',name:'道路',cost:40,w:1,d:1,jobs:0,power:0,info:'连接到北侧城门，沿路建筑才能运转'}
 export const key=(x,z)=>x+','+z
 export const inside=(x,z)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=-4&&x<=16&&z>=0&&z<=18
@@ -64,23 +70,32 @@ export function startTown(){
  put('market',4,3);put('hall',5,3);put('veg',1,6,3);put('silo',6,5,3)
  put('wheat',7,2,2);put('corn',9,2,2);put('wheat',7,5);put('cow',9,5)
  put('wood',-1,5,1);put('quarry',-1,6,1);put('home',1,8);put('home',2,8)
+ plots.filter(b=>crops[b.id]).forEach((b,i)=>b.phase=[0,3,1,2][i])
  put('hen',6,7,3);put('garden',3,5,2);put('wind',6,8);put('bakery',3,8)
- return {version:1,plots,money:50000,pop:100,stock:{food:180,wood:100,stone:80,ore:0,steel:0,ration:30,recruit:0,armor:0,jet:0,fund:0,kit:0,flour:0,bread:0,flax:0,cloth:0,clothes:0},turn:0,policy:0,stage:0}
+ return {version:1,plots,money:50000,pop:100,stock:{food:180,wood:100,stone:80,ore:0,steel:0,ration:30,recruit:0,armor:0,jet:0,fund:0,kit:0,flour:0,bread:0,flax:0,cloth:0,clothes:0,frame:0,engine:0,dial:0,compost:0},staff:{tech:0,eng:0},turn:0,policy:0,stage:0}
 }
 export function readTown(raw){
  const t=JSON.parse(raw)
- if(t?.stock)for(const k of ['bread','flour','flax','cloth','clothes'])t.stock[k]??=0
+ if(t?.stock)for(const k of ['bread','flour','flax','cloth','clothes',...Object.keys(parts)])t.stock[k]??=0
  const valid=n=>Number.isSafeInteger(n)&&n>=0
  if(t?.version!==1||!Array.isArray(t.plots)||![t.money,t.pop,t.turn,t.stage,...Object.keys(startTown().stock).map(k=>t.stock[k])].every(valid)||![0,1,2].includes(t.policy))throw Error('家园记录异常')
+ const staff=t.staff??{tech:0,eng:0}
+ if(!valid(staff.tech)||!valid(staff.eng)||staff.tech+staff.eng>t.pop)throw Error('人员记录异常')
  const used=new Set()
  for(const b of t.plots){
   if(!inside(b.x,b.z)||typeof b.id!=='string'||!Object.hasOwn(catalog,b.id)||![0,1,2,3].includes(b.rot)||![1,2,3].includes(b.lv))throw Error('建筑记录异常')
+  const phases=training[b.id]?.turns||(crops[b.id]?4:0)
+  if(b.phase!==undefined&&(!valid(b.phase)||b.phase>=phases))throw Error('进度异常')
+  if(b.paused!==undefined&&(b.id==='road'||typeof b.paused!=='boolean'))throw Error('停工记录异常')
+  if(b.fertilize!==undefined&&(!crops[b.id]||typeof b.fertilize!=='boolean'))throw Error('施肥记录异常')
   each(b,(x,z)=>{if(!inside(x,z)||used.has(key(x,z)))throw Error('地块记录异常');used.add(key(x,z))})
  }
  if(t.pop>50000||t.money>1e13||t.stage>goals.length||t.plots.some(b=>b.id==='road'&&(b.lv!==1||b.rot!==0)))throw Error('存档格式错误')
  if(!t.plots.some(b=>!b.x&&!b.z&&b.id==='road'))throw Error('缺少城门')
- return {version:1,plots:t.plots.map(({id,x,z,rot,lv})=>({id,x,z,rot,lv})),money:t.money,pop:t.pop,
-  stock:Object.fromEntries(Object.keys(startTown().stock).map(k=>[k,t.stock[k]])),turn:t.turn,policy:t.policy,stage:t.stage}
+ return {version:1,plots:t.plots.map(({id,x,z,rot,lv,phase,paused,fertilize})=>({
+   id,x,z,rot,lv,...(phase!==undefined?{phase}:{}),...(paused?{paused}:{}),...(fertilize===false?{fertilize}:{})
+  })),money:t.money,pop:t.pop,
+  stock:Object.fromEntries(Object.keys(startTown().stock).map(k=>[k,t.stock[k]])),staff:{tech:staff.tech,eng:staff.eng},turn:t.turn,policy:t.policy,stage:t.stage}
 }
 const dirs=[[0,-1],[1,0],[0,1],[-1,0]]
 export function network(t){
@@ -112,16 +127,27 @@ export function pay(t,cost){
  for(const [k,v] of Object.entries(cost))if(k==='money')t.money-=v;else t.stock[k]-=v
 }
 export function inspect(t,net){
- const active=new Map(),reason=new Map()
+ const active=new Map(),reason=new Map(),taken={tech:0,eng:0},irrigated=new Set()
  let jobs=0,energy=12,used=0,water=100,housing=100
  const priority=['power','water','home','flat','wheat','corn','veg','wood','quarry','silo','depot','hall']
  const rank=b=>priority.includes(b.id)?priority.indexOf(b.id):99
  for(const b of [...t.plots].sort((a,b)=>rank(a)-rank(b))){
   const c=catalog[b.id]
+  if(b.paused){reason.set(b,'已手动停工');continue}
   if(!net.links.has(b)){reason.set(b,'尚未连接城门道路');continue}
   const j=c.jobs*b.lv,e=c.power*b.lv
   if(jobs+j>t.pop){reason.set(b,'缺少工人，建设住宅并供水');continue}
   if(used+e>energy){reason.set(b,'电力不足，增建热电厂');continue}
+  const roles=Object.entries(skills[b.id]||{})
+  const gap=roles.find(([k,n])=>taken[k]+n*b.lv>t.staff[k])
+  if(gap){
+   const [k,n]=gap
+   const school=k==='tech'?'school':'college'
+   const advice=t.plots.some(p=>p.id===school)?'查看'+catalog[school].name+'培训':'请建'+catalog[school].name
+   reason.set(b,'缺 '+(taken[k]+n*b.lv-t.staff[k])+' 名'+professions[k]+'，'+advice)
+   continue
+  }
+  for(const [k,n] of roles)taken[k]+=n*b.lv
   jobs+=j;used+=e
   active.set(b.id,(active.get(b.id)||0)+b.lv)
   if(b.id==='power')energy+=40*b.lv
@@ -130,9 +156,13 @@ export function inspect(t,net){
  }
  const count=id=>active.get(id)||0
  const foodCap=300+count('silo')*500,cap=200+count('depot')*400
- const limits={flour:foodCap,bread:foodCap,flax:cap,cloth:cap,clothes:cap,food:foodCap,ration:foodCap,wood:cap,stone:cap,ore:cap,steel:cap,armor:10,jet:6,recruit:100,fund:2000,kit:8}
+ let spare=water-t.pop
+ for(const b of t.plots)if(crops[b.id]&&!reason.has(b)&&spare>=12*b.lv){
+  irrigated.add(b);spare-=12*b.lv
+ }
+ const limits={frame:12,engine:24,dial:12,compost:50,flour:foodCap,bread:foodCap,flax:cap,cloth:cap,clothes:cap,food:foodCap,ration:foodCap,wood:cap,stone:cap,ore:cap,steel:cap,armor:10,jet:6,recruit:100,fund:2000,kit:8}
  const life=neighbourhood(t,net,reason,water)
- return {jobs,used,energy,water,housing,reason,count,limits,life}
+ return {jobs,used,energy,water,housing,reason,count,limits,life,taken,irrigated}
 }
 // Multi-source walking distance on the connected road network.
 function influence(t,net,reason,id){
@@ -189,19 +219,29 @@ export function cycle(t,net){
  const cap=Math.min(a.water,a.housing)
  const growth=!fed?-6:t.pop>cap?-4:t.policy===1?9:t.policy===2?3:6
  t.pop=Math.max(60,growth>0?Math.min(cap,t.pop+growth):t.pop+growth)
+ t.staff.eng=Math.min(t.staff.eng,t.pop)
+ t.staff.tech=Math.min(t.staff.tech,t.pop-t.staff.eng)
  const tax=Math.round(t.pop*.6*(1+a.life.bonus/100)*(1+.2*Math.min(3,a.count('hall')))*[1,1.3,.8][t.policy]*(fed?1:.5))
  let trade=0,maintenance=0
  const notices=new Map()
- for(const b of t.plots){
+ // Schools and assembly run after the suppliers regardless of placement order.
+ const order=b=>({wheat:1,corn:1,veg:1,flax:1,wood:1,mine:1,loom:2,wind:2,mill:2,bakery:3,school:4,college:5,frame:6,engine:6,dial:6,air:7}[b.id]||3)
+ for(const b of [...t.plots].sort((u,v)=>order(u)-order(v))){
   const c=catalog[b.id]
   if(a.reason.has(b)||b.id==='road')continue
   maintenance+=Math.ceil(c.cost/330)*b.lv
+  if(crops[b.id]){
+   b.phase??=phaseOf(b)
+   fieldStep(b,t,a,notices);continue
+  }
+  if(training[b.id]){teach(b,t,a,notices);continue}
   const n=b.lv*(t.policy===2&&c.category===3&&t.turn%2===1?2:1)
   for(let i=0;i<n;i++){
    const missing=Object.keys(c.use||{}).find(k=>s[k]<c.use[k])
    if(missing){notices.set(b,'缺少'+goods[missing]);break}
    if(c.make&&Object.keys(c.make).some(k=>s[k]+c.make[k]>a.limits[k])){notices.set(b,'仓储已满，暂停生产');break}
    pay(t,c.use||{})
+   if(b.id==='cow'||b.id==='hen')s.compost=Math.min(a.limits.compost,s.compost+(b.id==='cow'?2:1))
    for(const [k,v] of Object.entries(c.make||{}))s[k]+=v
    trade+=c.cash||0
   }
