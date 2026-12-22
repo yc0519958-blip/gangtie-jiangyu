@@ -8,8 +8,8 @@ function add(id,name,cost,w,d,jobs,power,info,recipe={}){
  const category=Math.floor(Object.keys(catalog).length/6)
  catalog[id]={id,name,cost,w,d,jobs,power,info,category,...recipe}
 }
-add('home','独栋民居',480,1,1,0,1,'提供 40 个居住名额')
-add('flat','花园公寓',1600,1,1,0,3,'提供 120 个居住名额')
+add('home','花园洋房',480,1,1,0,1,'提供 40 个居住名额')
+add('flat','石街公寓',1600,1,1,0,3,'提供 120 个居住名额')
 add('market','集市',950,1,1,6,2,'出售 4 粮食，获得 90 资金',{use:{food:4},cash:90})
 add('water','供水站',900,1,1,4,1,'供水覆盖 320 人')
 add('power','热电厂',1400,2,1,6,0,'提供 40 电力')
@@ -251,7 +251,7 @@ export function cycle(t,net){
  return {profit,tax,trade,maintenance,fed,notices}
 }
 export const goals=[
- ['home',7,'增建一栋民居'],['veg',2,'开辟第二座菜园'],['mine',1,'开发铁矿'],['mill',1,'冶炼钢铁'],['food',1,'加工军粮'],['camp',1,'训练预备兵'],['tank',1,'组装泰坦坦克'],['army',1,'建立前线补给']
+ ['home',7,'增建一栋花园洋房'],['veg',2,'开辟第二座菜园'],['mine',1,'开发铁矿'],['mill',1,'冶炼钢铁'],['food',1,'加工军粮'],['camp',1,'训练预备兵'],['tank',1,'组装泰坦坦克'],['army',1,'建立前线补给']
 ]
 export function progress(t,a){
  while(t.stage<goals.length&&a.count(goals[t.stage][0])>=goals[t.stage][1]){

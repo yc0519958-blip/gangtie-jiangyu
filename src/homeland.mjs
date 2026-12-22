@@ -13,6 +13,7 @@ const views=[
  ['air','航空基地','双机库与机场塔台',10,10.5,54,3.65,.68],
  ['college','工科大学','学院与机械技校',6.52,13.14,39,3.56,.62],
  ['wheat','田野与牧场','麦田、玉米与牧牛场',8.42,3.8,67,.59,.71],
+ ['flat','石街公寓','层叠阳台与转角塔楼',2.12,.4,39,-.44,.58],
  ['mill','冶炼区','熔炉、管廊与矿场',2.1,10,52,3.54,.61]
 ]
 const demo=location.hash==='#academy'
@@ -24,15 +25,15 @@ const names={...goods,armor:'泰坦',jet:'隼影',recruit:'预备兵',kit:'维�
 const costText=c=>Object.entries(c).filter(([,v])=>v).map(([k,v])=>(goods[k]||'₵')+' '+fmt(v)).join(' · ')
 const title=b=>catalog[b.id].name+(b.id==='road'?'':'  Lv.'+b.lv)
 const html=`
-<div id="views"><button id="street">步行街</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="farmView">农场</button><button id="yard">军工区预览</button><button id="aerial">全城</button><button id="flightDemo">航空示范城 ↗</button></div>
+<div id="views"><button id="residenceView">住宅近景</button><button id="street">步行街</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="farmView">农场</button><button id="yard">街区预览</button><button id="aerial">全城</button><button id="flightDemo">航空示范城 ↗</button></div>
 <aside id="yardPanel">
- <div class="council"><strong>曙光军工区</strong></div>
+ <div class="council"><strong>曙光街区</strong></div>
  <p>参观示范城期间，家园和战斗暂停。退出后继续原进度。</p>
  <div id="stops"></div>
  <p>滚轮缩放　Q / E 旋转<br>WASD 移动　Esc 退出参观</p>
  <button class="accent" id="leaveYard">返回家园</button>
 </aside>
-<div id="ledger"><div id="sum"></div><button id="tempo">▷ 1×</button><button id="freeze">暂停</button></div>
+<div id="ledger"><div class="empire"><svg width="37" height="43" viewBox="0 0 40 46" aria-hidden="true"><path fill="none" stroke="#e6bc74" stroke-width="1.8" d="M20 2 36 10 34 30 20 43 6 30 4 10ZM9 23 20 16 31 23M9 30 20 23 31 30"/><path fill="#ffe1a0" d="M20 5 24 12 20 15 16 12Z"/></svg>现代纪元征服</div><div id="sum"></div><button id="tempo">▷ 1×</button><button id="freeze">暂停</button></div>
 <aside id="townPanel">
  <div class="council"><strong id="cityName">曙光新城</strong><button id="saveCity">保存</button></div>
  <div class="townRow"><span id="saveState"></span><button id="exportCity" title="下载家园存档">导出</button><button id="importCity">导入</button><input type="file" id="importFile" hidden accept=".json"><button id="restartCity">新家园</button></div>
@@ -85,6 +86,7 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
  }
  $('flightDemo').onclick=()=>window.open(location.href.split('#')[0]+(demo?'':'#academy'),'_blank','noopener')
  let town=fresh(),net,a,last,focus,tool,hover,tab=0,rot=0,elapsed=0,speed=1,stopped=false,visible=false,failed=false
+ let viewedHome
  let visiting=false,visitTime=0
  let recommended=null,civicText=""
  let disconnected=false,selection='',hint='',pointed=null,seconds=0
@@ -357,7 +359,7 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
  $('exportCity').onclick=()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify(town)],{type:'application/json'}))
   const link=document.createElement('a')
-  link.href=url;link.download='曙光新城-'+town.turn+'.json';link.click()
+  link.href=url;link.download='现代纪元征服-'+$('cityName').textContent+'-'+town.turn+'.json';link.click()
   setTimeout(()=>URL.revokeObjectURL(url),3000)
  }
  $('importCity').onclick=()=>{
@@ -382,6 +384,15 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
  }
  $('guideCity').onclick=guide
  $('recommended').onclick=()=>{if(recommended)place(recommended,false)}
+ $('residenceView').onclick=()=>{
+  cancel()
+  const homes=town.plots.filter(b=>b.id==='home'||b.id==='flat')
+  if(!homes.length){list(0);return recommend('home')}
+  const next=homes[(homes.indexOf(viewedHome)+1)%homes.length],p=point(next.x,next.z)
+  viewedHome=next
+  const angle=.38+next.rot*Math.PI/2,pull=(next.id==='flat'?9.9:6.83)+(next.lv-1)*2.15
+  reset(p.x-Math.sin(angle)*pull,p.z-Math.cos(angle)*pull,(next.id==='flat'?36:29)+(next.lv-1)*4,angle,.593)
+ }
  $('street').onclick=()=>{
   cancel();const p=point(3.25,3.65);reset(p.x,p.z,23,-.41,.526)
  }

@@ -1,3 +1,4 @@
+import {residence} from './residences.mjs'
 import {crops} from './economy.mjs'
 import {beds,grow} from './harvest.mjs'
 import {district,worksIds} from './industrial.mjs'
@@ -95,7 +96,9 @@ export function geometry(id,variant){
   workshops(id,part,tree,kit,r)
  }else if(id==='road'){
   kit.street(variant)
- }else if(['home','flat','hall','market','tailor','loom','bakery'].includes(id)){
+ }else if(id==='home'||id==='flat'){
+  residence(id,variant,part,kit,tree,r)
+ }else if(['hall','market','tailor','loom','bakery'].includes(id)){
   kit.building(id,variant)
  }else if(['wheat','corn','flax','veg','cow','hen'].includes(id)){
   const big=w===2,animal=id==='cow'||id==='hen'
@@ -202,7 +205,7 @@ function mesh(id,v=0){
  const tag=id+':'+v
  if(!cache.has(tag))cache.set(tag,geometry(id,v))
  const geo=cache.get(tag)
- if(worksIds.has(id)&&!geo.userData.finish)geo.userData.finish=patina(geo)
+ if((worksIds.has(id)||id==='home'||id==='flat')&&!geo.userData.finish)geo.userData.finish=patina(geo)
  const o=new T.Mesh(geo,geo.userData.finish||mat)
  o.castShadow=o.receiveShadow=true
  return o

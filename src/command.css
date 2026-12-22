@@ -265,3 +265,11 @@ body.cards #field{background:transparent}
  #townUI:has(#airPlan:not([hidden])) #townHeading{padding-top:6px;margin:6px 0}
  #townUI #shop.planes~#selectionInfo{margin-top:4px;padding-top:4px;line-height:1.42}
 }
+
+.empire{display:flex;align-items:center;gap:9px;margin-right:16px;white-space:nowrap;letter-spacing:2px;font:700 21px 'SimSun',serif;color:#ffe6b8;text-shadow:0 2px 4px #0007}
+#townUI #views #residenceView{border-color:#deb568;color:#ffe3a3;background:#403324ef}
+#views{flex-wrap:wrap;max-width:calc(100% - var(--rail) - 28px)}
+header strong{white-space:nowrap}
+@media(max-width:1350px){.empire{font-size:18px;margin-right:4px;letter-spacing:1px}#sum span{padding-left:7px}header small{display:none}}
+@media(max-width:1100px){.empire{font-size:16px}.empire svg{display:none}#sum b{font-size:14px}#ledger{padding:0 6px}}
+@media(max-width:920px){.empire{font-size:15px;letter-spacing:0}#sum span{font-size:10px}header strong{font-size:15px;letter-spacing:0}}

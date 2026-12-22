@@ -1,11 +1,11 @@
 {
   "name": "gangtie-jiangyu",
   "version": "1.0.0",
-  "description": "钢铁疆域 · 工业学府",
+  "description": "现代纪元征服",
   "private": true,
   "scripts": {
     "build": "node build.cjs",
-    "test": "node tests/size.mjs && node tests/check.mjs && node tests/pick.mjs && node tests/town.mjs && node tests/industrial.mjs && node tests/aviation.mjs",
+    "test": "node tests/size.mjs && node tests/check.mjs && node tests/pick.mjs && node tests/town.mjs && node tests/industrial.mjs && node tests/aviation.mjs && node tests/residences.mjs",
     "test:home": "node tests/homeland.cjs",
     "test:game": "node tests/game.cjs"
   },
