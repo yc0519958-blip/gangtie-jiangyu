@@ -1,3 +1,4 @@
+import {snapshotBattle,validateBattle} from './campaign.mjs'
 import {homeland} from './homeland.mjs'
 import {dressField,villageFittings,approachTracks} from './fieldwork.mjs'
 import {reflect,waterUniforms} from './reflection.mjs'
@@ -63,7 +64,7 @@ async function init(){
  valley.traverse(o=>{if(o.isInstancedMesh&&o.castShadow||o.userData.bank) o.layers.enable(1)})
  for(let group of groves) group.layers.enable(1)
  for(let light of world.children) if(light.isLight)light.layers.enable(1)
- valley.scale.set(2,1.65,2);world.add(valley);setup();mapGrid();museum();setupConsole();createTown();resize();if(location.hash==='#world')$('world').click();else if(location.hash==='#battle')$('home').click();else if(location.hash!=='#cards')city.enter();if(location.hash==='#yard')$('yard').click();if(location.hash==='#cards'){document.body.classList.add('cards');show(0)};$('load').hidden=true;requestAnimationFrame(frame)
+ valley.scale.set(2,1.65,2);world.add(valley);setup();mapGrid();museum();setupConsole();createTown();resize();if(mode==='fight')city.enter();else if(location.hash==='#world')$('world').click();else if(location.hash==='#battle')$('home').click();else if(location.hash!=='#cards')city.enter();if(location.hash==='#yard')$('yard').click();if(location.hash==='#cards'){document.body.classList.add('cards');show(0)};$('load').hidden=true;requestAnimationFrame(frame)
 }
 function material(team,tank){
  let key=team+'_'+tank;if(mats[key])return mats[key]
@@ -1311,7 +1312,7 @@ function construct(factory){
  if(mode!='fight'||project||gold<price||(factory?works:!pit))return
  gold-=price
  project={pit,end:clock+6,a:pit?pit.a:-3652,b:pit?pit.b:1044}
- resetCamera(project.a,project.b,112,.32,.83);hud();say('施工中 · 6 秒后投产')
+ city.save();resetCamera(project.a,project.b,112,.32,.83);hud();say('施工中 · 6 秒后投产')
 }
 $('refine').onclick=()=>construct(false)
 $('works').onclick=()=>construct(true)
@@ -1516,7 +1517,7 @@ function capture(b,t){
  for(let u of units)if(u.goal===b){u.goal=null;u.order='push'}
 }
 function finish(win){
- mode='end';if(city?.active)city.exit();$('end').hidden=false;$('title').textContent=win?'天枢城已攻克':'曙光主城失守'
+ mode='end';city?.save();if(city?.active)city.exit();$('end').hidden=false;$('title').textContent=win?'天枢城已攻克':'曙光主城失守'
  $('report').textContent='战斗 '+Math.floor(clock)+' 秒 · 击毁 '+casualties+' 个敌方单位'
  tone(win?650:88,.64)
 }
@@ -1749,7 +1750,7 @@ function enqueue(ids){
  if(mode!=='fight'||ids.some(id=>reserve[id])||gold<total||production.length+ids.length>5||mine().length+production.length+ids.length>20)return false
  gold-=total
  for(const id of ids)production.push({id,at:Math.max(clock,production.at(-1)?.at||0)+Math.ceil(roster[id].time*(works?.65:1))})
- say('开始生产'+ids.map(i=>roster[i].name).join('、')+' · 出厂后自动前往前线')
+ city.save();say('开始生产'+ids.map(i=>roster[i].name).join('、')+' · 出厂后自动前往前线')
  hud()
  return true
 }
@@ -1803,16 +1804,79 @@ function hud(){
  $('start').textContent=mode==='fight'&&!n&&production.length?roster[production[0].id].name+' '+Math.ceil(production[0].at-clock)+' 秒后出厂':mode=='ready'?'立即开战  ▶':mode=='paused'?'继续作战  ▶':'全军突击  ▶'
  $('directions').textContent=shortage?(gold<supportCost?'战备金不足，可单独生产或从家园增援。':'前线剩 '+n+' 个单位，增援后自动出发。'):mode=='ready'?'开战后自动采矿和进攻，右键指定目标。':mode=='paused'?'已暂停。可拖动地图、拉近查看模型。':'左键选兵，右键移动或集火。点击主线地名定位。'
 }
+let staged=false,lastCheckpoint=0
+function checkpoint(){
+ if(mode==='end'||mode==='ready'&&!staged)return null
+ return snapshotBattle({started:mode!=='ready',clock,seed,gold,lvl,cd,casualties,enemyWave,
+  preferred,chosen,wallBonus,works,forts,units,selection,production,bombs,pits,project})
+}
+function checkBattle(record){
+ return validateBattle(record,{roster,fortCount:forts.length,pitCount:pits.length,
+  width:WX,depth:WZ,bridges:Wbridges.length,reserve})
+}
+function gate(level){
+ model('Gate',0,-3792,level===2?1084:900,2.4+(level-2)*.03,level===2?0:PI)
+}
+function restoreBattle(b){
+ // Rehydrate a fresh battlefield without triggering captures, purchases or payouts.
+ mode=b.started?'fight':'ready';staged=true
+ clock=lastCheckpoint=b.clock;gold=b.gold;lvl=b.lvl;cd=b.cd;wallBonus=b.wallBonus
+ casualties=b.casualties;enemyWave=b.enemyWave;preferred=b.preferred
+ for(let i=0;i<6;i++)$('via'+i).classList.toggle('active',i===preferred+1)
+ for(let l=2;l<=lvl;l++)gate(l)
+ forts[0].max=1450+350*(lvl-1)+wallBonus
+ b.forts.forEach(({hp,team,cd},i)=>{
+  const f=forts[i];f.hp=hp;f.cd=cd;f.team=team;f.obj.material=material(team,2)
+ })
+ next=[1,2,3,4].find(i=>forts[i].team)
+ for(const u of units)world.remove(u.obj,u.ring)
+ units=[];selection.clear()
+ for(const saved of b.units){
+  const {id,team,x,z,order,angle,aim,cd,hp}=saved
+  const u=spawn(team,x,z,order,null,id)
+  Object.assign(u,{angle,aim,cd,hp})
+  if(saved.selected)selection.add(u);else selection.delete(u)
+ }
+ const actors=[...forts,...units]
+ b.units.forEach(({goal,order},i)=>{
+  if(order==='focus')units[i].goal=actors[goal]
+  if(order==='move')units[i].goal={x:goal.x,z:goal.z}
+ })
+ bombs=b.bombs.map(({x,z,y,initial,travel,target,team,id,damage})=>
+  ({x,z,y,initial,travel,target:actors[target],team,id,damage}))
+ production=b.production.map(({id,at})=>({id,at}))
+ b.mines.forEach((phase,i)=>{
+  if(phase===null)return
+  const p=pits[i];p.phase=phase
+  if(!p.plant)openPit(p);else shuttle(p)
+  p.truck.visible=p.plant.visible=!forts[i].team
+ })
+ if(b.works){works=true;model('Factory',0,-3652,1044,1.45)}
+ if(b.project){
+  const pit=pits[b.project.mine]||null
+  project={pit,end:b.project.end,a:pit?pit.a:-3652,b:pit?pit.b:1044}
+ }
+ mapGrid();choose(b.chosen);seed=b.seed;dirty=true
+}
+function unlockSound(){
+ try{audio??=new AudioContext();audio.resume()}catch{}
+}
 function createTown(){
  city=homeland({thumbs,vehicle,footprint,world,gpu,canopy,close:()=>scale<330&&Math.abs(cx+3696)<550&&Math.abs(cz-1296)<550,reset:resetCamera,notify:say,refresh:()=>dirty=true,
-  launch:begin,
+  launch:begin,checkpoint,checkBattle,restoreBattle,
   conflict:()=>{
    const ours=mine(),h=forts[0]
-   return {paused:mode==='paused',started:mode!=='ready',units:ours.length,queue:production.length,
+   return {staged,time:$('time').textContent,paused:mode==='paused',started:mode!=='ready',units:ours.length,queue:production.length,
     full:ours.length+production.length>=20,damaged:h.hp<h.max||ours.some(u=>u.hp<u.max),
     target:forts[next].name,hp:Math.max(0,Math.ceil(100*h.hp/h.max))}
   },
-  field:()=>mode==='fight'?front():$('home').click(),
+  field:()=>{
+   if(mode!=='fight')return $('home').click()
+   unlockSound()
+   const leader=mine().sort((a,b)=>dist(a,forts[next])-dist(b,forts[next]))[0]
+   cx=leader?.x??forts[0].x+124;cz=leader?.z??forts[0].z
+   front()
+  },
   obstruct:p=>units.some(u=>!u.air&&dist(u,p)<15),
   remap:()=>{mapGrid();for(let u of units)u.path=null},
   dispatch:(k,n)=>{
@@ -1827,18 +1891,19 @@ function createTown(){
     if(i>=20)return '前线编制已满'
     spawn(0,-3678+i%3*15,926+Math.floor(i/3)*14,'push',null,k==='armor'?0:k==='heavy'?5:1)
    }
-   hud()
+   staged=true;hud()
   }
  })
+ city.loadBattle()
 }
 function begin(){
  if(mode=='end')return
  if(mode=='ready'){mapGrid();cx=forts[0].x+167;cz=forts[0].z}
- if(mode=='ready'){try{audio=new AudioContext();audio.resume()}catch{}}
+ unlockSound()
  mode='fight'
  for(let u of mine()){u.order='push';u.goal=null}
  selection=new Set(mine());commandMarker.visible=false
- front();say('红方出发　·　自动开火');tone(400);hud()
+ city.save();front();say('红方出发　·　自动开火');tone(400);hud()
 }
 function front(){
  clean=false;$('clean').textContent='隐藏标记';
@@ -1868,10 +1933,10 @@ for(let i=1;i<=4;i++)$('route'+i).onclick=()=>{
 $('follow').onclick=front
 $('select').onclick=()=>{selection=new Set(mine());dirty=true;hud()}
 $('in').onclick=()=>zoom(.77);$('out').onclick=()=>zoom(1.3)
-$('pause').onclick=()=>{mode=mode=='paused'?'fight':'paused';hud();say(mode=='paused'?'已暂停':'继续作战')}
+$('pause').onclick=()=>{mode=mode=='paused'?'fight':'paused';hud();city.save();say(mode=='paused'?'已暂停':'继续作战')}
 $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'音效关':'音效开';tone(300)}
-$('reset').onclick=()=>{if(confirm('重开会保留家园，但本局已派部队和战备金不会退回。确定重开？'))location.reload()}
-$('replay').onclick=()=>location.reload()
+$('reset').onclick=()=>{if(confirm('重开会保留家园，但本局已派部队和战备金不会退回。确定重开？'))city.discardBattle()}
+$('replay').onclick=()=>city.discardBattle()
 $('hold').onclick=()=>{for(let u of selection){u.order='hold';u.goal=null}commandMarker.visible=false;say('所选战车原地防守')}
 $('train').onclick=()=>{
  if(mode==='paused'||mode==='end'||mine().length+production.length>=20)return
@@ -1882,8 +1947,8 @@ $('book').onclick=()=>show(chosen)
 $('repair').onclick=()=>{let a=mine().filter(u=>u.hp<u.max)
  if(!a.length&&forts[0].hp>=forts[0].max)return say('战车和主城耐久已满')
  for(let u of [...a,forts[0]]){u.hp=Math.min(u.max,u.hp+(u.base?220:65));explode(u.x,u.z,7,true)}
- gold-=120;cd=clock+11;say('维修完成');hud()}
-$('build').onclick=()=>{gold-=200+200*lvl;lvl++;forts[0].max+=350;forts[0].hp+=350;model('Gate',0,-3792,1084,2.4+(lvl-2)*.03,lvl==2?0:PI).position.z=lvl==2?1084:900;say('主城升级　·　耐久与每车收益提高');hud()}
+ gold-=120;cd=clock+11;city.save();say('维修完成');hud()}
+$('build').onclick=()=>{gold-=200+200*lvl;lvl++;forts[0].max+=350;forts[0].hp+=350;gate(lvl);city.save();say('主城升级　·　耐久与每车收益提高');hud()}
 $('home').onclick=()=>resetCamera(-3738,985,312,.46,.764)
 $('base').onclick=()=>{resetCamera(-3800,994,Math.max(57,94*H/W),.42,.318);viewing='city';camera()}
 $('close').onclick=()=>{
@@ -2012,6 +2077,7 @@ function frame(t){
  if(t>=ttl&&$('notice').textContent)$('notice').textContent=''
  if(mode=='fight'&&!city.paused){
  for(let l=dt;l>0&&mode=='fight';l-=.04)fight(Math.min(.04,l))
+ if(mode==='fight'&&clock-lastCheckpoint>=5){lastCheckpoint=clock;city.save()}
  dirty=true
  }
  if(mode!=='paused'&&mode!=='end'){

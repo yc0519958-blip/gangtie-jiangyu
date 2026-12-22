@@ -35,6 +35,8 @@ export function productionOrder(b,t){
  const id=b.id,land=t.priority==='land'
  if(['wheat','corn','veg','flax','wood','mine','coal'].includes(id))return 1
  if(['loom','wind','mill'].includes(id))return 2
+ // The quartermaster can sell surplus after both assembly lines have run.
+ if(id==='army')return 12
  if(id==='school')return 4
  if(id==='college')return 5
  if(id==='air'||id==='tank')return 10+Number((id==='tank')!==land)

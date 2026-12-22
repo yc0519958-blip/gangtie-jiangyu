@@ -56,6 +56,27 @@ fieldStep(b,farm,a,notices)
 assert.equal(farm.stock.food,210)
 assert.equal(farm.stock.compost,0)
 assert.equal(b.phase,0)
+// 360 grain cannot fit in the starting 300-capacity store.
+const corn=startTown(),field=corn.plots.find(p=>p.id==='wheat')
+Object.assign(field,{id:'corn',lv:3,phase:3})
+corn.stock.compost=6;corn.stock.food=0
+const harvest=(t,p)=>fieldStep(p,t,{limits:{food:300},irrigated:new Set([p])},notices)
+harvest(corn,field)
+assert.equal(corn.stock.food,300)
+assert.equal(field.pending,60)
+assert.equal(corn.stock.compost,3)
+const resumed=readTown(JSON.stringify(corn)),pending=resumed.plots.find(p=>p.id==='corn')
+resumed.stock.food=270
+harvest(resumed,pending)
+assert.equal(pending.pending,30)
+resumed.stock.food=240
+harvest(resumed,pending)
+assert.equal(resumed.stock.food,270)
+assert.equal(resumed.stock.compost,3)
+assert.equal(pending.phase,0)
+assert.equal(pending.pending,undefined)
+field.pending=360
+assert.throws(()=>readTown(JSON.stringify(corn)))
 b.paused=true
 cycle(farm,roads)
 assert.equal(b.phase,0)

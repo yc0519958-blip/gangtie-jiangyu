@@ -139,7 +139,7 @@ body.cards #field{background:transparent}
 #stocks div,#reserves div{border-bottom:1px dotted #58717c66;padding:3px 2px}
 .trade{margin:10px 0}
 #townUI .trade button{font-size:12px;padding:7px 1px}
-.building #notice{top:77px;z-index:3}
+.building #notice{top:118px;z-index:3}
 .building #load{z-index:5}
 @media(max-height:810px){
  #townPanel{padding:7px 11px}
@@ -298,7 +298,7 @@ header strong{white-space:nowrap}
 }
 @media(max-width:1080px){#views{max-width:calc(100% - 310px);flex-wrap:wrap}}
 
-#townUI #townTabs #battleNow{color:#241d10;background:linear-gradient(#ffe39d,#dfa141);font-weight:bold;border-color:#ffda8b}
+#townUI #townTabs #toBattle.accent,#townUI #townTabs #battleNow{color:#241d10;background:linear-gradient(#ffe39d,#dfa141);font-weight:bold;border-color:#ffda8b}
 #townUI #townTabs #toBattle{color:#ffe6b7;background:#273e3c;border-color:#bf9a61}
 #frontBrief{width:max-content;max-width:100%;margin:0 auto 5px;border:1px solid #997a44;border-radius:4px;padding:6px 15px;background:#102625ef;font-size:13px;color:#ffdfa0;box-shadow:0 3px 6px #0004}
 #frontBrief.danger{background:#60261cef;border-color:#fb9367}

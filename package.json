@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "build": "node build.cjs",
-    "test": "node tests/size.mjs && node tests/check.mjs && node tests/pick.mjs && node tests/town.mjs && node tests/industrial.mjs && node tests/aviation.mjs && node tests/armor.mjs && node tests/gameplay.mjs && node tests/residences.mjs",
+    "test": "node tests/size.mjs && node tests/check.mjs && node tests/pick.mjs && node tests/town.mjs && node tests/industrial.mjs && node tests/aviation.mjs && node tests/armor.mjs && node tests/gameplay.mjs && node tests/campaign.mjs && node tests/residences.mjs",
     "test:home": "node tests/homeland.cjs",
     "test:game": "node tests/game.cjs"
   },

@@ -112,14 +112,15 @@ export function readTown(raw){
   if(b.compact!==undefined&&(b.compact!==true||b.id!=='tank'))throw Error('旧厂区记录异常')
   const phases=training[b.id]?.turns||(crops[b.id]?4:0)
   if(b.phase!==undefined&&(!valid(b.phase)||b.phase>=phases))throw Error('进度异常')
+  if(b.pending!==undefined&&(!crops[b.id]||b.phase!==3||!valid(b.pending)||!b.pending||b.pending>=crops[b.id]*5*b.lv))throw Error('待入库作物异常')
   if(b.paused!==undefined&&(b.id==='road'||typeof b.paused!=='boolean'))throw Error('停工记录异常')
   if(b.fertilize!==undefined&&(!crops[b.id]||typeof b.fertilize!=='boolean'))throw Error('施肥记录异常')
   each(b,(x,z)=>{if(!inside(x,z)||used.has(key(x,z)))throw Error('地块记录异常');used.add(key(x,z))})
  }
  if(t.pop>50000||t.money>1e13||t.stage>goals.length||t.plots.some(b=>b.id==='road'&&(b.lv!==1||b.rot!==0)))throw Error('存档格式错误')
  if(!t.plots.some(b=>!b.x&&!b.z&&b.id==='road'))throw Error('缺少城门')
- return {version:2,plots:t.plots.map(({id,x,z,rot,lv,phase,paused,fertilize,compact})=>({
-   id,x,z,rot,lv,...(compact?{compact:true}:{}),...(phase!==undefined?{phase}:{}),...(paused?{paused}:{}),...(fertilize===false?{fertilize}:{})
+ return {version:2,plots:t.plots.map(({id,x,z,rot,lv,phase,pending,paused,fertilize,compact})=>({
+   id,x,z,rot,lv,...(compact?{compact:true}:{}),...(phase!==undefined?{phase}:{}),...(pending?{pending}:{}),...(paused?{paused}:{}),...(fertilize===false?{fertilize}:{})
   })),money:t.money,pop:t.pop,
   stock:Object.fromEntries(Object.keys(startTown().stock).map(k=>[k,t.stock[k]])),order:t.order,priority:t.priority,staff:{tech:staff.tech,eng:staff.eng},turn:t.turn,policy:t.policy,stage:t.stage}
 }
@@ -293,15 +294,15 @@ export function cycle(t,net){
    const missing=Object.keys(c.use||{}).find(k=>s[k]<c.use[k])
    if(missing){notices.set(b,'缺少'+goods[missing]);break}
    if(c.make&&Object.keys(c.make).some(k=>s[k]+c.make[k]>a.limits[k])){notices.set(b,'仓储已满，暂停生产');break}
-   // Once a vehicle is waiting, keep the last shipment's provisions
-   // out of optional exports and extra recruitment.
-   if((b.id==='army'||b.id==='camp'&&s.recruit>=3)&&(s.jet||s.armor||s.heavy)&&s.ration-c.use.ration<10){
+   // Keep one shipment ready, but let the camp recruit its first crew.
+   const reserved=s.jet||s.armor||s.heavy?10:0
+   if((b.id==='army'||b.id==='air'||b.id==='camp'&&s.recruit>=3)&&s.ration-c.use.ration<reserved){
     notices.set(b,'军粮预留给增援');break
    }
    // A jet needs a pair. With one engine per cycle, sorting alone lets
    // the smaller order consume every single engine before a pair can form.
    if(b.id==='tank'&&t.priority==='air'&&a.count('air')&&s.jet<a.limits.jet&&
-      s.engine<catalog.air.use.engine&&Object.entries(catalog.air.use).every(([k,q])=>k==='engine'||s[k]>=q)){
+      s.engine<catalog.air.use.engine&&s.ration>=reserved+catalog.air.use.ration&&Object.entries(catalog.air.use).every(([k,q])=>k==='engine'||s[k]>=q)){
     notices.set(b,'发动机预留给航空');break
    }
    pay(t,c.use||{})

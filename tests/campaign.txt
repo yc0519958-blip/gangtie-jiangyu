@@ -1,4 +1,30 @@
 window.QA={draw:render,
+ saved:()=>JSON.parse(localStorage.getItem('ironfront.homeland.1')),
+ checkpoint,paused:()=>city.paused,
+ advance(){
+  const step=()=>{fight(.04);city.tick(.04)}
+  $('works').click()
+  while(forts[1].team&&clock<180)step()
+  while(!bombs.length&&clock<250)step()
+  hud()
+  if(!works||forts[1].team||!bombs.length)throw Error('no live front')
+  $('build').click();$('refine').click()
+  choose(3);$('train').click()
+  if(!project||!production.length||lvl!==2)throw Error('missing construction '+clock+' '+gold)
+  $('via2').click()
+  selection=new Set([mine()[0]])
+  command({x:-2470,z:820})
+  $('townSwitch').click()
+  return {clock,gold,shots:bombs.length,units:units.length}
+ },
+ resume(){
+  if(mode!=='fight'||city.paused||city.active||!project||!production.length)throw Error('resume failed')
+  const count=units.length,at=project.end
+  while(clock<at+.1)fight(.04)
+  if(!pits[1].plant||project||production.length||units.length>count+1)throw Error('build or queue failed')
+  finish(true)
+  if(this.saved().battle)throw Error('completed battle resurrected')
+ },
  exhaust(){
   while(mine().length&&mode==='fight'&&clock<500)fight(.04)
   hud()

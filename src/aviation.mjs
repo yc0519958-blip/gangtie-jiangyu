@@ -10,6 +10,13 @@ export function flightTask(t,a,last){
  const shipment=shipmentTask(t,a,catalog,'jet','隼影')
  if(shipment)return shipment
  const find=id=>t.plots.find(b=>b.id===id&&!a.reason.has(b))
+ if((stock.armor||stock.heavy)&&stock.ration<14&&last?.notices.get(find('air'))==='军粮预留给增援'){
+  const id=['food','cow','hen'].find(id=>a.count(id))
+  const text='预留 10 军粮 · 组装还缺 '+(14-stock.ration)
+  if(id)return {target:find(id),text:text+' · 查看补给'}
+  const task=facility(t,a,catalog,'food')
+  return {...task,text:text+' · '+task.text}
+ }
  for(const id of steps){
   const task=facility(t,a,catalog,id)
   if(task)return task
@@ -44,6 +51,7 @@ export function extra(b,t,a){
  if(crops[b.id]&&!t.plots.includes(b))return '<br>每级需 12 余水，堆肥可增产 25%'
  if(crops[b.id]){
   const {irrigated,enriched,key,total}=farmYield(b,t,a)
+  if(b.pending)return '<br><b>等待入库 · '+b.pending+' '+goods[key]+'</b><br>腾出仓位后自动收完，或增建'+(key==='food'?'粮仓':'仓库')+'。施肥设置从下一季生效。'
   return '<br><b>'+seasons[phaseOf(b)]+' · 第 '+(phaseOf(b)+1)+' / 4 期</b>　预计 '+total+' '+goods[key]+'<br>'+
    (irrigated?'灌溉用水 '+12*b.lv:'缺水减产一半，请增建供水站')+'<br>'+(enriched?'收获时用 '+b.lv+' 堆肥，增产 25%':b.fertilize===false?'本田停用堆肥':'堆肥不足，由牧场和鸡场供应')+' · 库存 '+t.stock.compost
  }

@@ -8,7 +8,7 @@ async function test(){
  let browser
  try{
   build(file,`
-  window.QA={draw:render,tick:n=>{while(n-->0)city.tick(1);city.draw()},state:()=>[mine().length,gold,mode,city.active]}
+  window.QA={draw:render,tick:n=>{while(n-->0)city.tick(1);city.draw()},paused:()=>city.paused,state:()=>[mine().length,gold,mode,city.active]}
   `)
   browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
   const p=await browser.newPage({viewport:{width:1440,height:900}})
@@ -86,14 +86,27 @@ async function test(){
   await press('sendArmor');await press('sendFund')
   const after=await recorded(),[n,gold]=await p.evaluate(()=>QA.state())
   check(n===8&&gold===900+before.stock.fund&&after.stock.armor===before.stock.armor-1&&after.stock.fund===0,'dispatch cost')
+  check(after.battle&&!after.battle.started,'pre-battle record')
+  await p.reload();await ready()
+  const staged=await p.evaluate(()=>QA.state())
+  check(staged[0]===n&&staged[1]===gold&&staged[2]==='ready','staged deployment survived refresh')
   await press('toBattle');await press('start')
   check((await p.evaluate(()=>QA.state()))[2]==='fight','battle')
   await press('townSwitch')
   check((await p.evaluate(()=>QA.state()))[3],'back home')
+  const deployed=await recorded()
   await p.reload();await ready()
-  check(await p.locator('#saveState').innerText()==='已读取家园','load')
+  check(await p.evaluate(()=>QA.paused()),'battle should reopen paused')
+  check((await p.locator('#toBattle').innerText()).includes('继续战役'),'resume action')
   await press('saveCity')
-  check(JSON.stringify(await recorded())===JSON.stringify(after),'save roundtrip')
+  check(JSON.stringify(await recorded())===JSON.stringify(deployed),'battle roundtrip')
+  await press('toBattle')
+  const resumed=await p.evaluate(()=>QA.state())
+  check(resumed[0]===n&&resumed[1]===gold&&resumed[2]==='fight'&&!resumed[3],'resume without double charge')
+  p.once('dialog',dialog=>dialog.accept())
+  await Promise.all([p.waitForNavigation(),press('reset')]);await ready()
+  const reset=await recorded()
+  check(!reset.battle&&JSON.stringify(reset.stock)===JSON.stringify(after.stock),'reset preserves paid stock')
   p.once('dialog',dialog=>dialog.accept())
   await p.setInputFiles('#importFile',{name:'Industrial.json',mimeType:'application/json',buffer:bytes})
   await p.waitForFunction(n=>JSON.parse(localStorage.getItem('ironfront.homeland.1')).stock.fund===n,before.stock.fund,{polling:100,timeout:3000})

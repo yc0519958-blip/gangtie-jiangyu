@@ -1,3 +1,4 @@
+const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const {pathToFileURL} = require('node:url')
@@ -25,6 +26,45 @@ async function run() {
     }
     await snap('City')
     await page.locator('#battleNow').click()
+    if(process.env.RESUME_TEST){
+      const data=await page.evaluate(()=>QA.advance())
+      const download=page.waitForEvent('download')
+      await page.locator('#exportCity').click()
+      const bytes=fs.readFileSync(await (await download).path())
+      const saved=await page.evaluate(()=>QA.saved())
+      assert.deepEqual(JSON.parse(bytes),saved)
+      if(process.env.SNAP_DIR)fs.writeFileSync(path.join(process.env.SNAP_DIR,'Resume.json'),bytes)
+      const {elapsed,...expected}=saved.battle
+      const load=async()=>{
+        await page.reload({timeout:120000})
+        await page.locator('#load').waitFor({state:'hidden',timeout:120000})
+      }
+      const verify=async()=>{
+        assert.equal(await page.evaluate(()=>QA.paused()),true)
+        assert.deepEqual(await page.evaluate(()=>QA.checkpoint()),expected)
+        await page.locator('#saveCity').click()
+        assert.deepEqual(await page.evaluate(()=>QA.saved()),saved)
+      }
+      await load()
+      await verify()
+      await snap('Resume')
+      await page.locator('#toBattle').click()
+      await page.evaluate(()=>QA.resume())
+      await load()
+      const importSave=buffer=>page.setInputFiles('#importFile',{name:'city.json',mimeType:'application/json',buffer})
+      const invalid=JSON.parse(bytes)
+      invalid.battle.bombs[0].target=-1
+      await importSave(Buffer.from(JSON.stringify(invalid)))
+      await page.getByText('家园文件无效，当前记录已保留').waitFor({timeout:5000})
+      assert(!await page.evaluate(()=>QA.saved().battle))
+      page.once('dialog',d=>d.accept())
+      await importSave(bytes)
+      await page.waitForFunction(()=>QA.paused(),null,{polling:100,timeout:5000})
+      await verify()
+      assert.deepEqual(errors,[])
+      console.log('Resume, payment, completion, backup and malformed import passed',data)
+      return
+    }
     if(process.env.RECOVERY){
       const before=await page.evaluate(()=>QA.exhaust())
       await snap('Relief')

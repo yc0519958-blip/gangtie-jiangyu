@@ -40,7 +40,7 @@ const html=`
 <div id="ledger"><div class="empire"><svg width="37" height="43" viewBox="0 0 40 46" aria-hidden="true"><path fill="none" stroke="#e6bc74" stroke-width="1.8" d="M20 2 36 10 34 30 20 43 6 30 4 10ZM9 23 20 16 31 23M9 30 20 23 31 30"/><path fill="#ffe1a0" d="M20 5 24 12 20 15 16 12Z"/></svg>现代纪元征服</div><div id="sum"></div><button id="tempo">▷ 1×</button><button id="freeze">暂停</button></div>
 <aside id="townPanel">
  <div class="council"><strong id="cityName">曙光新城</strong><button id="saveCity">保存</button></div>
- <div class="townRow"><span id="saveState"></span><button id="exportCity" title="下载家园存档">导出</button><button id="importCity">导入</button><input type="file" id="importFile" hidden accept=".json"><button id="restartCity">新家园</button></div>
+ <div class="townRow"><span id="saveState"></span><button id="exportCity" title="下载家园与战役存档">导出</button><button id="importCity">导入</button><input type="file" id="importFile" hidden accept=".json"><button id="restartCity">新家园</button></div>
  <div class="task"><div id="stage"></div><button id="guideCity"></button><button id="recommended" hidden></button><button id="getSupplies" hidden>打开物资采购</button></div>
  <div id="civic"></div>
  <button id="wellbeing"></button><div id="townHeading"></div>
@@ -86,10 +86,10 @@ const armyHTML=`<div class="pane"><div id="reserves"></div>
  <p>每批援军消耗 3 名预备兵、10 军粮与 1 台装备。战场最多容纳 20 个单位。</p>
  <div class="trade"><button id="sendArmor">增援泰坦</button><button id="sendHeavy">增援破晓</button><button id="sendJet">增援隼影</button></div>
  <div class="trade"><button id="sendFund">拨付战备金</button><button id="sendKit">全军维修</button></div>
- <p>点底部「立即开战」自动进攻。返回家园后战斗继续。家园自动保存，战局和已派部队只在本局有效。</p>
+ <p>点底部「立即开战」自动进攻。返回家园后战斗继续。家园与战局一起保存，重新打开后战斗暂停，点「继续战役」出发。</p>
  <button id="attackNow" class="accent">查看前线 ›</button></div>`
 
-export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,refresh,notify,conflict,launch,dispatch,obstruct,remap,field}){
+export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,refresh,notify,conflict,launch,checkpoint,checkBattle,restoreBattle,dispatch,obstruct,remap,field}){
  const panel=document.createElement('div')
  panel.id='townUI';panel.innerHTML=html;document.body.append(panel)
  const art=township(world,canopy,close,vehicle,footprint),images=thumbnails(gpu)
@@ -102,13 +102,35 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
  $('armorDemo').onclick=()=>window.open(location.href.split('#')[0]+(arsenal?'':'#arsenal'),'_blank','noopener')
  $('flightDemo').onclick=()=>window.open(location.href.split('#')[0]+(demo?'':'#academy'),'_blank','noopener')
  let town=fresh(),net,a,last,focus,tool,hover,tab=0,rot=0,elapsed=0,speed=1,stopped=false,visible=false,failed=false
+ let pendingBattle=null,discarding=false
+ function getBattle(record){
+  if(record.battle==null)return null
+  const b=checkBattle(record.battle)
+  if(!(Number.isFinite(b.elapsed)&&b.elapsed>=0&&b.elapsed<10))throw Error('结算时间异常')
+  return b
+ }
+ function loadBattle(){
+  if(!pendingBattle)return
+  const b=pendingBattle;pendingBattle=null
+  elapsed=b.elapsed;restoreBattle(b)
+  stopped=b.started;$('freeze').textContent=stopped?'继续':'暂停'
+  $('saveState').textContent=stopped?'战役已恢复 · 暂停中':'已恢复战前部署'
+ }
+ function serialize(){
+  const battle=discarding?null:checkpoint()
+  return JSON.stringify(battle?{...town,battle:{...battle,elapsed}}:town)
+ }
  let viewedHome
  let visiting=false,visitTime=0
  let recommended=null,civicText=""
  let disconnected=false,selection='',hint='',pointed=null,seconds=0
  try{
   const saved=localStorage.getItem(saveKey)
-  if(saved){town=readTown(saved);$('saveState').textContent='已读取家园'}
+  if(saved){
+   town=readTown(saved);$('saveState').textContent='已读取家园'
+   try{pendingBattle=getBattle(JSON.parse(saved))}
+   catch{failed=true;$('saveState').textContent='战役损坏 · 仅载入家园，手动保存可重建'}
+  }
   else $('saveState').textContent='新家园 · 自动保存'
  }catch{
   failed=true;$('saveState').textContent='存档不可用 · 手动保存重试'
@@ -117,10 +139,10 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
   if(failed&&!manual)return
   if(failed&&manual&&!confirm('用当前家园重新写入本地记录？'))return
   try{
-   localStorage.setItem(saveKey,JSON.stringify(town));failed=false
+   localStorage.setItem(saveKey,serialize());failed=false
    $('saveState').textContent='已保存 · '+new Date().toLocaleTimeString('zh-CN',{hour12:false})
-   if(manual)notify('家园已保存到本机')
-  }catch{failed=true;$('saveState').textContent='浏览器未允许本地存档'}
+   if(manual)notify(conflict().staged||conflict().started?'家园与战役已保存到本机':'家园已保存到本机')
+  }catch{failed=true;$('saveState').textContent='本地存档失败，请导出';notify('保存失败，请回家园导出存档')}
  }
  function rebuild(persist=true){
   net=network(town);a=inspect(town,net);art.rebuild(town,net,a);art.animate(seconds,elapsed/10)
@@ -412,11 +434,12 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
   $('advice').textContent=hint||(needs&&b.lv<3?promote(b,a):'')||(tool&&hover&&disconnected?'未邻接道路，建成后需铺路才可运转':'')
   $('townTip').textContent=tool?hint||'左键建造　·　右键取消　·　绿色可建，建筑需紧邻道路':'滚轮缩放　·　WASD 移动　·　Q / E 旋转　·　空格拖动'
   $('battleNow').hidden=front.started
-  $('toBattle').textContent=front.started?'返回战场 ›':'查看战区'
+  $('toBattle').textContent=front.started?(stopped?'继续战役 ▶':'返回战场 ›'):'查看战区'
+  $('toBattle').classList.toggle('accent',front.started&&stopped)
   $('frontBrief').hidden=!!tool&&!front.started
   $('frontBrief').classList.toggle('danger',front.hp<=40)
   $('frontBrief').textContent=front.started?
-   (stopped?'战斗已暂停':front.units?'进攻目标 · '+front.target:'前线无部队 · 请增援')+'　｜　主城 '+front.hp+'%　部队 '+front.units+' / 20':
+   (stopped?'战斗已暂停 · '+front.time:front.units?'进攻目标 · '+front.target:'前线无部队 · 请增援')+'　｜　主城 '+front.hp+'%　部队 '+front.units+' / 20':
    front.units+' 个单位已就位　｜　立即开战，自动进攻'+front.target
  }
  function focusFactory(b){
@@ -477,28 +500,30 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
  $('cancelLot').onclick=cancel;$('rotateLot').onclick=rotate
  $('saveCity').onclick=()=>save(true)
  $('exportCity').onclick=()=>{
-  const url=URL.createObjectURL(new Blob([JSON.stringify(town)],{type:'application/json'}))
+  const url=URL.createObjectURL(new Blob([serialize()],{type:'application/json'}))
   const link=document.createElement('a')
   link.href=url;link.download='现代纪元征服-'+$('cityName').textContent+'-'+town.turn+'.json';link.click()
   setTimeout(()=>URL.revokeObjectURL(url),3000)
  }
  $('importCity').onclick=()=>{
-  if(conflict().started)return notify('请先在战区重开本局，再导入家园')
+  if(conflict().started||conflict().staged)return notify('已有战役或部署，请先在战区重开本局，再导入')
   $('importFile').click()
  }
  $('importFile').onchange=async e=>{
   const f=e.target.files[0];e.target.value=''
   if(!f)return
-  let imported
+  let imported,battle
   try{
    if(f.size>512000)throw Error()
-   imported=readTown(await f.text())
+   const raw=await f.text()
+   imported=readTown(raw);battle=getBattle(JSON.parse(raw))
   }catch{return notify('家园文件无效，当前记录已保留')}
-  if(conflict().started||!confirm('读取 '+imported.pop+' 人的家园并替换当前存档？'))return
-  town=imported;last=null;elapsed=0;failed=false;cancel();rebuild();list(0);center()
+  if(conflict().started||conflict().staged||!confirm('读取 '+imported.pop+' 人的家园'+(battle?'和战役':'')+'并替换当前存档？'))return
+  town=imported;last=null;elapsed=0;failed=false;cancel();rebuild(false)
+  pendingBattle=battle;loadBattle();save();list(0);center();draw();refresh()
  }
  $('restartCity').onclick=()=>{
-  if(conflict().started)return notify('请先在战区重开本局，再创建家园')
+  if(conflict().started||conflict().staged)return notify('已有战役或部署，请先在战区重开本局，再创建家园')
   if(!confirm('清除已有家园存档，恢复初始小镇？'))return
   town=fresh();last=null;elapsed=0;failed=false;cancel();rebuild();list(0);enter()
  }
@@ -567,11 +592,17 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
  for(let i=0;i<9;i++)$('tab'+i).onclick=()=>list(i)
  $('tempo').onclick=()=>{speed=speed===1?3:1;$('tempo').textContent='▷ '+speed+'×'}
  $('freeze').onclick=()=>{
-  stopped=!stopped;$('freeze').textContent=stopped?'继续':'暂停'
+  stopped=!stopped;$('freeze').textContent=stopped?'继续':'暂停';save();draw()
  }
- $('townSwitch').onclick=()=>{if(conflict().paused)return notify('请先继续作战再进入家园，家园内也可暂停');enter()}
+ $('townSwitch').onclick=()=>{if(conflict().paused)return notify('请先继续作战再进入家园，家园内也可暂停');if(conflict().started)save();enter()}
  rebuild(false);list(0)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
  window.addEventListener('pagehide',()=>save())
+ function discardBattle(){
+  discarding=true;save()
+  if(failed&&!confirm('无法清除本地战役记录，刷新可能恢复旧存档。仍要刷新？')){discarding=false;return}
+  location.reload()
+ }
  function tick(dt){
   if(visiting){
    visitTime+=dt;art.animate(visitTime,visitTime%10/10);refresh();return
@@ -587,7 +618,7 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
   }
   if(visible||conflict().started){art.animate(seconds,elapsed/10);refresh()}
  }
- return {enter,exit,tick,draw,place,move,rotate,cancel,
+ return {enter,exit,save,loadBattle,discardBattle,tick,draw,place,move,rotate,cancel,
   gap(k){return shortage(town.stock,k)},
   canDeploy(k){return !this.gap(k)},
   deploy(k){

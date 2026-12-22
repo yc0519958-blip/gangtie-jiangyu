@@ -18,9 +18,19 @@ export function farmYield(b,t,a){
 export function fieldStep(b,t,a,notices){
  if((b.phase||0)<3){b.phase=(b.phase||0)+1;return}
  const {total,key,enriched}=farmYield(b,t,a)
- if(t.stock[key]+total>a.limits[key]){notices.set(b,'仓储不足，作物保留在田里');return}
- t.stock[key]+=total
- if(enriched)t.stock.compost-=b.lv
+ // Lock the batch at the first transfer. Later changes to irrigation, level
+ // or fertilizer must not grow the remainder or charge more compost.
+ const left=b.pending??total
+ const amount=Math.min(left,a.limits[key]-t.stock[key])
+ if(amount<=0){notices.set(b,'仓储不足，作物保留在田里');return}
+ if(!b.pending&&enriched)t.stock.compost-=b.lv
+ t.stock[key]+=amount
+ if(amount<left){
+  b.pending=left-amount
+  notices.set(b,'已入库 '+amount+'，余下 '+b.pending+' 等待仓位')
+  return
+ }
+ delete b.pending
  b.phase=0
 }
 export function teach(b,t,a,notices){

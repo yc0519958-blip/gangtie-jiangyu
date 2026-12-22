@@ -66,4 +66,28 @@ assert.equal(shortage(s,'armor'),'')
 assert.match(result.notices.get(t.plots.find(b=>b.id==='army')),/预留/)
 s.ration=0
 assert.equal(armorTask(t,inspect(t,net),catalog).target.paused,true)
+// An airport may use four rations only after protecting a waiting deployment.
+function provision(ration,armor){
+ const t=demo('Academy')
+ t.staff={tech:24,eng:12}
+ for(const b of t.plots)if(['food','hen','cow','camp'].includes(b.id))b.paused=true
+ Object.assign(t.stock,{recruit:3,ration,armor,jet:0,frame:1,engine:2,dial:1})
+ const net=network(t),result=cycle(t,net)
+ return {t,result,net}
+}
+for(const ration of [10,13,14]){
+ const {t,result,net}=provision(ration,1)
+ assert.equal(shortage(t.stock,'armor'),'')
+ assert.equal(t.stock.jet,Number(ration===14))
+ assert.equal(t.stock.ration,ration===14?10:ration)
+ if(ration<14){
+  assert.match(result.notices.get(t.plots.find(b=>b.id==='air')),/预留/)
+  assert.match(flightTask(t,inspect(t,net),result).text,/军粮/)
+ }
+}
+// A six-ration export must not starve the very first four-ration airframe.
+const first=provision(6,0).t
+assert.equal(first.stock.jet,1)
+assert.equal(first.stock.ration,2)
+
 console.log('Objectives, connected plots, 3 build speeds, 720-turn food supplies and dispatch reserves passed')
