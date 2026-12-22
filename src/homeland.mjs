@@ -1,6 +1,8 @@
 import {startTown,readTown,inspect,network,key,lot,point,catalog,cycle,each,inside,afford,pay,bill,goals,progress,goods,groups,size,promote} from './town.mjs'
 import {township,thumbnails} from './borough.mjs'
 
+import arsenalExample from '../docs/Arsenal.json'
+import {models,rawCost,landPlants,armorTask} from './armor.mjs'
 import example from '../docs/Academy.json'
 import {flightLine,flightReport,flightTask,extra} from './aviation.mjs'
 import {crops,training} from './economy.mjs'
@@ -17,15 +19,16 @@ const views=[
  ['mill','冶炼区','熔炉、管廊与矿场',2.1,10,52,3.54,.61]
 ]
 const demo=location.hash==='#academy'
-const saveKey=demo?'ironfront.academy.1':'ironfront.homeland.1'
+const arsenal=location.hash==='#arsenal'
+const saveKey=arsenal?'ironfront.arsenal.1':demo?'ironfront.academy.1':'ironfront.homeland.1'
 const $=id=>document.getElementById(id)
 const fmt=n=>Math.floor(n).toLocaleString('zh-CN')
 const cash=n=>(n>=0?'+':'')+fmt(n)
-const names={...goods,armor:'泰坦',jet:'隼影',recruit:'预备兵',kit:'维修包',fund:'战备金'}
+const names={...goods,armor:'泰坦',heavy:'破晓',jet:'隼影',recruit:'预备兵',kit:'维修包',fund:'战备金'}
 const costText=c=>Object.entries(c).filter(([,v])=>v).map(([k,v])=>(goods[k]||'₵')+' '+fmt(v)).join(' · ')
 const title=b=>catalog[b.id].name+(b.id==='road'?'':'  Lv.'+b.lv)
 const html=`
-<div id="views"><button id="residenceView">住宅近景</button><button id="street">步行街</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="farmView">农场</button><button id="yard">街区预览</button><button id="aerial">全城</button><button id="flightDemo">航空示范城 ↗</button></div>
+<div id="views"><button id="residenceView">住宅近景</button><button id="street">步行街</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="farmView">农场</button><button id="yard">街区预览</button><button id="aerial">全城</button><button id="armorDemo">装甲示范城 ↗</button><button id="flightDemo">航空示范城 ↗</button></div>
 <aside id="yardPanel">
  <div class="council"><strong>曙光街区</strong></div>
  <p>参观示范城期间，家园和战斗暂停。退出后继续原进度。</p>
@@ -40,6 +43,16 @@ const html=`
  <div class="task"><div id="stage"></div><button id="guideCity"></button><button id="recommended" hidden></button></div>
  <div id="civic"></div>
  <button id="wellbeing"></button><div id="townHeading"></div>
+ <div id="armorPlan" hidden>
+ <div id="orders"></div>
+ <div id="armorReport"></div>
+ <details id="tankRecipe"><summary>查看原料配方与用工要求</summary><div id="tankBill"></div>
+ 铁矿井 → 炼钢厂，每 6 铁矿炼 4 钢铁。履带另耗 2 铁矿。<br>
+ 四座零件厂与战车工厂各一座，一级共用工 45 人，含 13 名技工、4 名工程师。机械技校和工科大学消耗面包培养人才。<br>
+ 每次派遣另需 3 名预备兵和 10 军粮。
+ </details>
+ <button id="priority" title="切换专业工人、原料和发动机的供应顺序"></button>
+ <button class="accent" id="armorNext"></button></div>
  <div id="airPlan" hidden><div id="airReport"></div>
  <details id="jetRecipe"><summary>单机原料与工人要求</summary>
  <b>钢铁 8 · 木材 4 · 布料 3 · 军粮 4</b><br>
@@ -58,7 +71,7 @@ const html=`
  <button id="cityCenter" title="返回曙光新城">⌖ 回城</button>
  <button id="road">铺路</button>
  `+groups.map((name,i)=>'<button id="tab'+i+'">'+name+'</button>').join('')+`
- <button id="tab7">航空</button><button id="tab6">民生</button><button id="tab4">物资</button><button id="tab5">军团</button>
+ <button id="tab8">装甲</button><button id="tab7">航空</button><button id="tab6">民生</button><button id="tab4">物资</button><button id="tab5">军团</button>
  <button id="toBattle">进入战区 ›</button>
 </div></div>`
 const storeHTML=`<div class="pane">
@@ -69,21 +82,22 @@ const storeHTML=`<div class="pane">
 const civicHTML='<div class="supply" id="goodsDetail"></div>'
 const armyHTML=`<div class="pane"><div id="reserves"></div>
  <p>每批援军消耗 3 名预备兵、10 军粮与 1 台装备。战场最多容纳 20 个单位。</p>
- <div class="trade"><button id="sendArmor">增援泰坦</button><button id="sendJet">增援隼影</button></div>
+ <div class="trade"><button id="sendArmor">增援泰坦</button><button id="sendHeavy">增援破晓</button><button id="sendJet">增援隼影</button></div>
  <div class="trade"><button id="sendFund">拨付战备金</button><button id="sendKit">全军维修</button></div>
  <p>进入战区后点「立即开战」。战局中可随时返回家园，战斗继续进行。家园自动保存，战局与已派部队仅限本局。</p>
  <button id="attackNow" class="accent">查看前线 ›</button></div>`
 
-export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,dispatch,obstruct,remap,field}){
+export function homeland({thumbs,world,gpu,canopy,close,reset,refresh,notify,conflict,dispatch,obstruct,remap,field}){
  const panel=document.createElement('div')
  panel.id='townUI';panel.innerHTML=html;document.body.append(panel)
  const art=township(world,canopy,close),images=thumbnails(gpu)
- const fresh=()=>demo?readTown(JSON.stringify(example)):startTown()
- if(demo){
-  $('cityName').textContent='航空示范城'
-  $('flightDemo').textContent='返回家园 ↗'
+ const fresh=()=>arsenal?readTown(JSON.stringify(arsenalExample)):demo?readTown(JSON.stringify(example)):startTown()
+ if(demo||arsenal){
+  $('cityName').textContent=arsenal?'装甲示范城':'航空示范城'
+  $(arsenal?'armorDemo':'flightDemo').textContent='返回家园 ↗'
   $('restartCity').textContent='重置示范城'
  }
+ $('armorDemo').onclick=()=>window.open(location.href.split('#')[0]+(arsenal?'':'#arsenal'),'_blank','noopener')
  $('flightDemo').onclick=()=>window.open(location.href.split('#')[0]+(demo?'':'#academy'),'_blank','noopener')
  let town=fresh(),net,a,last,focus,tool,hover,tab=0,rot=0,elapsed=0,speed=1,stopped=false,visible=false,failed=false
  let viewedHome
@@ -121,7 +135,9 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
  }
  function enter(){
   visible=true;document.body.classList.add('building')
-  if(demo){
+  if(arsenal){
+   list(8);const p=point(9.78,13.04);reset(p.x,p.z,51,3.48,.58)
+  }else if(demo){
    list(7);const p=point(6.56,13.14);reset(p.x,p.z,44,3.56,.62)
   }else center()
   draw();refresh()
@@ -149,9 +165,10 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
  }
  function list(i){
   tab=i;cancel()
-  const items=i===7?flightLine.map(id=>catalog[id]):Object.values(catalog).filter(c=>c.category===(i===6?4:i))
+  const items=i===7||i===8?(i===8?landPlants:flightLine).map(id=>catalog[id]):Object.values(catalog).filter(c=>c.category===(i===6?4:i))
+  $('armorPlan').hidden=i!==8
   $('airPlan').hidden=i!==7
-  $('shop').classList.toggle('planes',i===7)
+  $('shop').classList.toggle('planes',i===7||i===8)
   $('shop').innerHTML=i===4?storeHTML:i===5?armyHTML:(i===6?civicHTML:"")+items.map(c=>
    '<button class="lotCard" id="lot-'+c.id+'" title="'+c.info+'"><img src="'+images[c.id]+'"><span>'+c.name+'<em>₵ '+fmt(c.cost)+'</em></span></button>').join('')
   if(i===4){
@@ -162,10 +179,10 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
    }
    for(let j=0;j<3;j++)$('pol'+j).onclick=()=>{town.policy=j;save();draw()}
   }else if(i===5){
-   for(const [id,k] of [['sendArmor','armor'],['sendJet','jet'],['sendFund','fund'],['sendKit','kit']])$(id).onclick=()=>ship(k)
+   for(const [id,k] of [['sendArmor','armor'],['sendHeavy','heavy'],['sendJet','jet'],['sendFund','fund'],['sendKit','kit']])$(id).onclick=()=>ship(k)
    $('attackNow').onclick=exit
   }else for(const c of items)$('lot-'+c.id).onclick=e=>{
-   if(i!==7)return selectTool(c.id)
+   if(i!==7&&i!==8)return selectTool(c.id)
    const existing=town.plots.find(b=>b.id===c.id)
    if(existing&&!e.shiftKey)return showPlot(existing)
    recommend(c.id)
@@ -173,7 +190,7 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
   draw()
  }
  function ship(k){
-    const s=town.stock,unit=k==='armor'||k==='jet'
+    const s=town.stock,unit=k in models||k==='jet'
     if(!s[k]||unit&&(s.recruit<3||s.ration<10))return notify('库存不足，请检查军团物资')
     const error=dispatch(k,s[k])
     if(error)return notify(error)
@@ -214,10 +231,54 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
   pay(town,bill(b));town.plots.push(b)
   if(tool!=='road'){tool=null;focus=b}
   hover=null;hint='';rebuild();mark()
-  if(tab===7&&!tool)$('townPanel').scrollTop=0
+  if((tab===7||tab===8)&&!tool)$('townPanel').scrollTop=0
   if(!net.links.has(b))notify('请铺设道路连接城门')
  }
+ function nextTank(){
+  const task=armorTask(town,a,catalog,last)
+  if(task.dispatch)return ship(town.order)
+  if(task.id)return recommend(task.id)
+  if(task.target)showPlot(task.target)
+ }
+ $('armorNext').onclick=nextTank
+ $('priority').onclick=()=>{
+  town.priority=town.priority==='land'?'air':'land'
+  for(const b of town.plots)if(b.id==='tank')last?.notices.delete(b)
+  rebuild()
+ }
+ for(const [key,model] of Object.entries(models)){
+  const btn=document.createElement('button')
+  btn.id='order-'+key
+  btn.title='全城战车工厂改产'+model.name+model.type
+  btn.innerHTML='<img src="'+thumbs[model.id]+'"><span>'+model.name+'<small></small></span>'
+  btn.onclick=()=>{
+   town.order=key
+   for(const b of town.plots)if(b.id==='tank')last?.notices.delete(b)
+   save();draw()
+  }
+  $('orders').append(btn)
+ }
+ function armorReport(s){
+  const model=models[town.order]
+  for(const key of Object.keys(models)){
+   const btn=$('order-'+key)
+   btn.classList.toggle('active',key===town.order)
+   btn.querySelector('small').textContent='库存 '+s[key]+' 辆'
+  }
+  const parts=Object.entries(model.use).map(([id,n])=>
+   '<span>'+goods[id]+' <b class="'+(s[id]<n?'unmet':'met')+'">'+s[id]+' / '+n+'</b></span>').join('')
+  $('armorReport').innerHTML='<b>'+model.name+model.type+'</b>　库存 / 单车需求<div class="jetParts">'+parts+'</div>'+
+   '铁矿 '+s.ore+'　钢铁 '+s.steel+'　煤炭 '+s.coal+'　木材 '+s.wood+
+   '<br>技工 '+town.staff.tech+'　工程师 '+town.staff.eng+'　军粮 '+s.ration+'　预备兵 '+s.recruit
+  const bill=rawCost(model,catalog)
+  $('tankBill').innerHTML='<b>单车合计　'+costText(bill)+'</b><br>'+
+   '按连续生产折合 '+(bill.ore+bill.steel*catalog.mill.use.ore/catalog.mill.make.steel)+' 铁矿，另需煤炭与木材。<br>'+
+   Object.keys(model.use).map(id=>catalog[id].info).join('<br>')+'<br>'
+  $('priority').textContent='优先供应　'+(town.priority==='land'?'装甲工厂':'航空工厂')+'　⇄'
+  $('armorNext').textContent=armorTask(town,a,catalog,last).text+'　›'
+ }
  function guide(){
+  if(town.stage===6){list(8);return nextTank()}
   const g=goals[town.stage]
   if(g&&town.plots.some(b=>b.id===g[0]&&a.reason.has(b))){
    const b=town.plots.find(b=>b.id===g[0]&&a.reason.has(b))
@@ -228,7 +289,7 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
   recommend(g[0])
  }
  function recommend(id){
-  list(tab===7||flightLine.includes(id)?7:[0,1,2,3,6][catalog[id].category]);selectTool(id)
+  list(tab===8?8:tab===7||flightLine.includes(id)?7:[0,1,2,3,6][catalog[id].category]);selectTool(id)
   const avail=[]
   for(let z=0;z<=18;z++)for(let x=-4;x<=16;x++){
    const b={x,z,id:tool,rot:0,lv:1}
@@ -259,7 +320,7 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
   if(problems.length)$('trouble').onclick=()=>{
    cancel();focus=problems[0];const p=point(focus.x,focus.z);reset(p.x,p.z,88,.35,.8);mark();draw()
   }
-  $('townHeading').textContent=['城镇建设','农业生产','工业生产','军事设施','物资与政策','第一军团','生活用品','航空制造'][tab]
+  $('townHeading').textContent=['城镇建设','农业生产','工业生产','军事设施','物资与政策','第一军团','生活用品','航空制造','装甲制造'][tab]
   $('wellbeing').textContent='幸福度 '+a.life.mood+'%　税收 +'+a.life.bonus+'%　民生 ›'
   if($('goodsDetail'))$('goodsDetail').innerHTML='粮食 → 面粉 '+s.flour+' → 面包 '+s.bread+'<br>亚麻 '+s.flax+' → 布料 '+s.cloth+' → 成衣 '+s.clothes+'<br>每期需求　面包 '+a.life.demand.bread+' · 成衣 '+a.life.demand.clothes
   const rows=ks=>ks.map(k=>'<div>'+names[k]+'<b>'+s[k]+' / '+a.limits[k]+'</b></div>').join('')
@@ -269,7 +330,7 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
    for(let j=0;j<3;j++)$('pol'+j).classList.toggle('active',town.policy===j)
    $('polDesc').textContent=['均衡发展 · 每期新增 6 人','民生优先 · 每期新增 9 人，税收 +30%','战时动员 · 军工平均产能 +50%，税收 −20%，每期新增 3 人'][town.policy]
   }
-  if(tab===5&&$('reserves'))$('reserves').innerHTML=rows(['armor','jet','kit','fund','ration','recruit'])+'<div>在役部队<b>'+conflict().units+' / 20</b></div>'
+  if(tab===5&&$('reserves'))$('reserves').innerHTML=rows(['armor','heavy','jet','kit','fund','ration','recruit'])+'<div>在役部队<b>'+conflict().units+' / 20</b></div>'
   if(tab===7){
    const task=flightTask(town,a)
    $('airReport').innerHTML=flightReport(town,a,last)
@@ -279,7 +340,10 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
     if(task.id)return recommend(task.id)
     showPlot(task.target)
    }
-   for(const id of flightLine){
+  }
+  if(tab===8)armorReport(s)
+  if(tab===7||tab===8){
+   for(const id of tab===8?landPlants:flightLine){
     const btn=$('lot-'+id)
     if(!btn)continue
     const built=town.plots.filter(b=>b.id===id)
@@ -289,10 +353,10 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
     btn.title=catalog[id].info+(built.length?' · 点击定位，按住 Shift 点击增建':'')
    }
   }
-  for(let j=0;j<8;j++)$('tab'+j).classList.toggle('active',j===tab)
+  for(let j=0;j<9;j++)$('tab'+j).classList.toggle('active',j===tab)
   $('road').classList.toggle('active',tool==='road')
   for(const btn of document.querySelectorAll('.lotCard'))btn.classList.toggle('active',btn.id==='lot-'+tool)
-  const desc=c?(b&&b.lv>1?'每级 ':'')+(crops[c.id]?'每 4 期收获 '+crops[c.id]*4+' '+goods[Object.keys(c.make)[0]]:c.info+(c.make||c.cash?' / 期':''))+
+  const desc=c?(b&&b.lv>1?'每级 ':'')+(crops[c.id]?'每 4 期收获 '+crops[c.id]*4+' '+goods[Object.keys(c.make)[0]]:c.id==='tank'?'总装 '+models[town.order].name+' 1 辆 / 期':c.info+(c.make||c.cash?' / 期':''))+
     (c.jobs?' · 用工 '+c.jobs+' · 用电 '+c.power:'')+extra(b||{id:tool,lv:1,phase:0},town,a):''
   const needs=a.life.homes.get(b)
   const detail=needs?'<br>'+Object.entries(needs.needs).map(([k,v])=>'<span class="'+(v?'met':'unmet')+'">'+(v?'✓':'×')+k+'</span>').join(' '):''
@@ -304,7 +368,7 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
   $('fertilize').textContent=b?.fertilize===false?'开启施肥':'停用堆肥'
   $('stopWork').hidden=!b||!(c?.make||training[b.id])
   $('stopWork').textContent=b?.paused?'恢复生产':'暂停生产'
-  $('addCopy').hidden=tab!==7||!b||!flightLine.includes(b.id)
+  $('addCopy').hidden=!b||!(tab===7&&flightLine.includes(b.id)||tab===8&&landPlants.includes(b.id))
   $('upgradeLot').hidden=!b||b.lv>=3||b.id==='road'
   $('sellLot').hidden=!b||!b.x&&!b.z
   $('cancelLot').hidden=!b&&!tool
@@ -318,6 +382,7 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
   const [w,d]=size(b),p=point(b.x+(w-1)/2,b.z+(d-1)/2)
   reset(p.x,p.z,Math.max(w,d)*14+19,.46+b.rot*Math.PI/2,.66)
   mark();draw()
+  if(tab===8||tab===7)$('selectionInfo').scrollIntoView({block:'nearest'})
  }
  $('fertilize').onclick=()=>{
   if(!focus||!crops[focus.id])return
@@ -380,7 +445,7 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
  $('restartCity').onclick=()=>{
   if(conflict().started)return notify('请先在战区重开本局，再创建家园')
   if(!confirm('清除已有家园存档，恢复初始小镇？'))return
-  town=fresh();last=null;elapsed=0;failed=false;cancel();rebuild();list(0);center()
+  town=fresh();last=null;elapsed=0;failed=false;cancel();rebuild();list(0);enter()
  }
  $('guideCity').onclick=guide
  $('recommended').onclick=()=>{if(recommended)place(recommended,false)}
@@ -432,7 +497,7 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
  $('toBattle').onclick=exit
  $('road').onclick=()=>{list(0);selectTool('road')}
  $('wellbeing').onclick=()=>list(6)
- for(let i=0;i<8;i++)$('tab'+i).onclick=()=>list(i)
+ for(let i=0;i<9;i++)$('tab'+i).onclick=()=>list(i)
  $('tempo').onclick=()=>{speed=speed===1?3:1;$('tempo').textContent='▷ '+speed+'×'}
  $('freeze').onclick=()=>{
   stopped=!stopped;$('freeze').textContent=stopped?'继续':'暂停'
@@ -456,8 +521,13 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
   if(visible||conflict().started){art.animate(seconds,elapsed/10);refresh()}
  }
  return {enter,exit,tick,draw,place,move,rotate,cancel,
-  get canFly(){return town.stock.jet>0&&town.stock.recruit>=3&&town.stock.ration>=10},
-  fly(){if(this.canFly)ship('jet');else{enter();list(7)}},
+  canDeploy(k){return town.stock[k]>0&&town.stock.recruit>=3&&town.stock.ration>=10},
+  deploy(k){
+   if(this.canDeploy(k))return ship(k)
+   enter()
+   if(k!=='jet'){town.order=k;save()}
+   list(k==='jet'?7:8)
+  },
   get active(){return visible},get paused(){return (stopped||visiting)&&visible},
   get shield(){return Math.min(600,a.count('gun')*100)},
   blocked(x,z){const b=net.tiles.get(key(...lot({x,z})));return !!b&&b.id!=='road'}}

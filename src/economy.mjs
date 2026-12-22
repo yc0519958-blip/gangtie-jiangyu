@@ -1,3 +1,4 @@
+import {landSkills} from './armor.mjs'
 // Personnel are residents with qualifications, not consumable inventory.
 export const training={
  school:{turns:2,output:4,bread:2,cap:24,job:'tech'},
@@ -6,7 +7,7 @@ export const training={
 export const professions={tech:'技工',eng:'工程师'}
 export const crops={wheat:18,corn:24,veg:8,flax:10}
 export const seasons=['播种','拔节','开花','成熟']
-export const skills={frame:{tech:3},engine:{tech:3,eng:1},dial:{tech:2,eng:2},air:{tech:6,eng:3}}
+export const skills={...landSkills,frame:{tech:3},engine:{tech:3,eng:1},dial:{tech:2,eng:2},air:{tech:6,eng:3}}
 export const parts={frame:'机体',engine:'发动机',dial:'仪表组',compost:'堆肥'}
 export function farmYield(b,t,a){
  const irrigated=a.irrigated.has(b)

@@ -1740,6 +1740,7 @@ c.fillStyle="#061e2e8a";c.fillRect(0,0,420,290)
  c.beginPath();c.lineWidth=2.5;c.strokeStyle='#ffdc87'
  for(let [a,b] of [[0,0],[W,0],[W,H],[0,H]]){let p=unproject(a,b);c.lineTo(x(p.x),y(p.z))}c.closePath();c.stroke()
 }
+const reserve={0:'armor',1:'jet',5:'heavy'}
 function hud(){
  let n=mine().length
  $('time').textContent=[Math.floor(clock/60),Math.floor(clock%60)].map(a=>String(a).padStart(2,'0')).join(':')
@@ -1749,10 +1750,11 @@ function hud(){
  $('worth').textContent=Math.floor(gold)+' 资金';industryHUD()
  $('status').innerHTML='主城 Lv.'+lvl+'　耐久 '+Math.ceil(Math.max(0,forts[0].hp/forts[0].max)*100)+'%<br>'+(production.length?'生产队列 '+production.length+'　'+roster[production[0].id].name+' '+Math.ceil(production[0].at-clock)+' 秒':'矿车每趟 +'+income()+'　占点奖励 180')
  $('cost').textContent=lvl>=3?'已达最高等级':(200+200*lvl)+' 资金'
- if(chosen===1&&city){
-  $('train').textContent=city.canFly?'调遣隼影 · 1 架':'前往家园造飞机'
-  $('brief').textContent='隼影需要机体、发动机、仪表组与军粮'
-  $('train').disabled=mode==='paused'||mode==='end'||city.canFly&&n+production.length>=20
+ if(reserve[chosen]&&city){
+  const ready=city.canDeploy(reserve[chosen])
+  $('train').textContent=ready?'调遣'+roster[chosen].name+' · 1 '+(chosen===1?'架':'辆'):'前往家园'+(chosen===1?'造飞机':'造坦克')
+  $('brief').textContent=chosen===1?'隼影需要机体、发动机、仪表组与军粮':'家园总装 · 派遣需 3 名预备兵和 10 军粮'
+  $('train').disabled=mode==='paused'||mode==='end'||ready&&n+production.length>=20
  }else $('train').disabled=gold<roster[chosen].cost||n+production.length>=20||production.length>=5||mode!='fight'
  $('build').disabled=lvl>=3||gold<200+200*lvl||mode!='fight'
  $('repair').disabled=gold<120||clock<cd||mode!='fight'
@@ -1763,7 +1765,7 @@ function hud(){
  $('directions').textContent=mode=='ready'?'开战后自动采矿和进攻，右键指定目标。':mode=='paused'?'已暂停。可拖动地图、拉近查看模型。':'占领据点后可增建采矿场。点击「矿车」查看矿车运输。'
 }
 function createTown(){
- city=homeland({world,gpu,canopy,close:()=>scale<330&&Math.abs(cx+3696)<550&&Math.abs(cz-1296)<550,reset:resetCamera,notify:say,refresh:()=>dirty=true,
+ city=homeland({thumbs,world,gpu,canopy,close:()=>scale<330&&Math.abs(cx+3696)<550&&Math.abs(cz-1296)<550,reset:resetCamera,notify:say,refresh:()=>dirty=true,
   conflict:()=>({paused:mode==='paused',started:mode!=='ready',units:mine().length}),
   field:()=>mode==='fight'?front():$('home').click(),
   obstruct:p=>units.some(u=>!u.air&&dist(u,p)<15),
@@ -1778,7 +1780,7 @@ function createTown(){
    }else{
     const i=mine().length+production.length
     if(i>=20)return '前线编制已满'
-    spawn(0,-3678+i%3*15,926+Math.floor(i/3)*14,'push',null,k==='armor'?0:1)
+    spawn(0,-3678+i%3*15,926+Math.floor(i/3)*14,'push',null,k==='armor'?0:k==='heavy'?5:1)
    }
    hud()
   }
@@ -1821,7 +1823,7 @@ $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'音效关':'�
 $('reset').onclick=()=>{if(mode=='ready'||confirm('重新开始赤河会战？'))location.reload()}
 $('replay').onclick=()=>location.reload()
 $('hold').onclick=()=>{for(let u of selection){u.order='hold';u.goal=null}commandMarker.visible=false;say('所选战车原地防守')}
-$('train').onclick=()=>{if(chosen===1)return city.fly();let u=roster[chosen];gold-=u.cost;production.push({id:chosen,at:Math.max(clock,production.at(-1)?.at||0)+Math.ceil(u.time*(works?.65:1))});say('开始生产'+u.name);hud()}
+$('train').onclick=()=>{if(reserve[chosen])return city.deploy(reserve[chosen]);let u=roster[chosen];gold-=u.cost;production.push({id:chosen,at:Math.max(clock,production.at(-1)?.at||0)+Math.ceil(u.time*(works?.65:1))});say('开始生产'+u.name);hud()}
 $('book').onclick=()=>show(chosen)
 $('repair').onclick=()=>{let a=mine().filter(u=>u.hp<u.max)
  if(!a.length&&forts[0].hp>=forts[0].max)return say('战车和主城耐久已满')
@@ -2012,7 +2014,7 @@ function museum(){
  item.center=b.getCenter(new V());item.size=b.getSize(new V());item.obj.visible=false
  item.obj.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});studio.add(item.obj)
  }
- $('roster').innerHTML=roster.map((u,i)=>'<button class="pick" id="p'+i+'" title="'+u.role+' · '+u.desc+'"><img src="'+thumbs[i]+'"><span>'+u.name+'<small>'+(i===1?'家园':u.cost)+'</small></span></button>').join('')+'<button id="gallery">装备<br>图鉴</button>'
+ $('roster').innerHTML=roster.map((u,i)=>'<button class="pick" id="p'+i+'" title="'+u.role+' · '+u.desc+'"><img src="'+thumbs[i]+'"><span>'+u.name+'<small>'+(reserve[i]?'家园':u.cost)+'</small></span></button>').join('')+'<button id="gallery">装备<br>图鉴</button>'
  $('choices').innerHTML=catalog.map((u,i)=>'<button id="g'+i+'"><img src="'+thumbs[i]+'">'+u.name+'</button>').join('')
  roster.forEach((u,i)=>$('p'+i).onclick=()=>choose(i))
  catalog.forEach((u,i)=>$('g'+i).onclick=()=>show(i))

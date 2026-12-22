@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {catalog,startTown,cycle,network,inspect,readTown,bill,pay,afford,point,lot} from '../src/town.mjs'
 
 const t=startTown(),net=network(t)
-assert.equal(Object.keys(catalog).length,36)
+assert.equal(Object.keys(catalog).length,40)
 assert.deepEqual(lot(point(-4,18)),[-4,18])
 assert.deepEqual(readTown(JSON.stringify(t)),t)
 assert.equal(inspect(t,net).reason.size,0)
@@ -35,8 +35,8 @@ chain.pop=180
 assert.equal(inspect(chain,grid).count('mill'),1)
 assert.equal(chain.stock.armor,0)
 cycle(chain,grid);cycle(chain,grid)
-assert.equal(chain.stock.armor,1)
-assert.equal(chain.stock.steel,3)
+assert.equal(chain.stock.armor,0,'steel alone cannot produce a tank')
+assert.equal(chain.stock.steel,8)
 assert.equal(chain.stock.recruit,6)
 assert.deepEqual(readTown(JSON.stringify(chain)),chain)
 const invalid=startTown()

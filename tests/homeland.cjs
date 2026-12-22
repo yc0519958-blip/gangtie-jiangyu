@@ -58,11 +58,19 @@ async function test(){
   await press('upgradeLot')
   check((await recorded()).plots.at(-1).lv===2,'upgrade')
   await p.evaluate(()=>QA.tick(100))
-  for(let n=1;n<8;n++){
+  for(let n=1;n<6;n++){
    await press('guideCity');await press('recommended')
    const t=await recorded()
    check(t.stage===n+1,'stage '+n+' failed '+await p.locator('#selectionInfo').innerText())
   }
+  for(let i=0;i<32&&(await recorded()).stage===6;i++){
+   await press('guideCity')
+   if(await p.locator('#recommended').isVisible())await press('recommended')
+   await p.evaluate(()=>QA.tick(20))
+  }
+  check((await recorded()).stage===7,'first tank task '+await p.locator('#townPanel').innerText())
+  await press('guideCity');await press('recommended')
+  check((await recorded()).stage===8,'army task')
   await p.evaluate(()=>QA.tick(100))
   await press('cityCenter');await press('tab5')
   await snap('army')
@@ -101,6 +109,25 @@ async function test(){
   await press('toBattle');await press('p1');await press('train')
   check((await academy()).stock.jet===0,'aircraft dispatched')
   check(JSON.stringify(await recorded())===JSON.stringify(before),'independent saves')
+  await p.goto(pathToFileURL(file).href+'#arsenal')
+  await p.reload();await ready()
+  const arsenal=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('ironfront.arsenal.1')))
+  await press('toBattle');await press('p5');await press('train')
+  check(await p.locator('#order-heavy.active').isVisible(),'no gold shortcut')
+  await p.evaluate(()=>document.querySelector('#tankRecipe summary').click())
+  check(await p.locator('#tankBill').isVisible()&&(await p.locator('#tankBill').innerText()).includes('29 铁矿'),'heavy ingredients')
+  await press('priority')
+  check((await arsenal()).priority==='air','air first')
+  await press('priority')
+  check((await arsenal()).priority==='land','tank first')
+  await p.evaluate(()=>QA.tick(180))
+  const batch=(await arsenal()).stock
+  check(batch.heavy>0&&!batch.armor,'heavy order')
+  await press('toBattle');await press('p5');await press('train')
+  const sent=(await arsenal()).stock
+  check(sent.heavy===batch.heavy-1&&sent.ration===batch.ration-10&&sent.recruit===batch.recruit-3,'heavy dispatch')
+  check((await p.evaluate(()=>QA.state()))[0]===8,'heavy on battlefield')
+  check(JSON.stringify(await recorded())===JSON.stringify(before),'arsenal isolation')
   check(!errors.length,errors.join('\n'))
   console.log('Home, construction, 8 objectives, supplies, deployment and reload passed.',{n,gold,pop:after.pop,plots:after.plots.length})
  }finally{

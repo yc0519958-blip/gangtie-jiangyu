@@ -112,7 +112,7 @@ body.cards #field{background:transparent}
 #sum b{display:block;color:#fff5dc;font:600 18px/1.4 Consolas,monospace;letter-spacing:0}
 #sum span:first-child b{color:#ffca6e}
 #townUI button{font-size:13px;padding:8px 10px}
-#townBar{position:absolute;bottom:16px;left:calc((100% - var(--rail)) / 2);transform:translateX(-50%);z-index:2;max-width:calc(100% - var(--rail) - 8px)}
+#townBar{width:max-content;position:absolute;bottom:16px;left:calc((100% - var(--rail)) / 2);transform:translateX(-50%);z-index:2;max-width:calc(100% - var(--rail) - 8px)}
 #townTabs{justify-content:center;background:#0e1d27f5;box-shadow:0 5px 20px #0006;border:1px solid #8ca3a566;border-radius:5px;padding:7px;flex-wrap:wrap}
 #townUI #townTabs button{font-size:15px;padding:10px clamp(9px,1.06vw,21px)}
 #townTip{width:max-content;max-width:100%;margin:0 auto 6px;padding:5px 15px;background:#0b1821db;color:#e1edeb;font-size:12px;border-radius:3px}
@@ -273,3 +273,27 @@ header strong{white-space:nowrap}
 @media(max-width:1350px){.empire{font-size:18px;margin-right:4px;letter-spacing:1px}#sum span{padding-left:7px}header small{display:none}}
 @media(max-width:1100px){.empire{font-size:16px}.empire svg{display:none}#sum b{font-size:14px}#ledger{padding:0 6px}}
 @media(max-width:920px){.empire{font-size:15px;letter-spacing:0}#sum span{font-size:10px}header strong{font-size:15px;letter-spacing:0}}
+
+#townUI #views #armorDemo,#townUI #tab8{color:#ffe1a1;border-color:#bb9050;background:#48341f}
+#townUI #tab8.active{background:#81592e}
+#armorPlan:not([hidden]){margin-bottom:6px;padding:8px;background:linear-gradient(140deg,#0a1e20,#193233);border:1px solid #7e8465;border-radius:4px;font-size:12px;line-height:1.6;color:#dddac7}
+#orders{display:flex;gap:5px;margin-bottom:5px}
+#townUI #orders button{display:flex;align-items:center;justify-content:space-around;padding:0 4px 0 0;overflow:hidden;background:#233536}
+#townUI #orders button.active{border-color:#ffcc75;box-shadow:inset 0 0 0 1px #ffcc75;background:#553f21;color:#ffe0a0}
+#orders img{width:53%;height:47px;object-fit:cover}
+#orders small{display:block;font-size:11px;font-weight:400}
+#armorReport b,#tankBill b,#tankRecipe summary{color:#efcb8a}
+#armorReport .jetParts{gap:2px 14px}
+#armorReport .jetParts b{float:right}
+#armorReport .unmet{color:#ff9f83}
+#armorReport .met{color:#a7e9c5}
+#tankRecipe summary{cursor:pointer;padding:2px 0}
+#townUI #priority,#townUI #armorNext{padding:5px 0;margin-top:4px}
+#townUI #priority{font-size:12px;color:#f1e2bd}
+@media(max-height:810px){
+ #townUI:has(#armorPlan:not([hidden])) .task:not(:has(#recommended:not([hidden]))){display:none}
+ #townUI:has(#armorPlan:not([hidden])) #townHeading{margin:4px 0;padding-top:4px}
+ #armorPlan:not([hidden]){padding:5px;line-height:1.45}
+ #orders img{height:37px}
+}
+@media(max-width:1080px){#views{max-width:calc(100% - 310px);flex-wrap:wrap}}

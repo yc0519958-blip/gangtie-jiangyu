@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {masonry,flags,boards,setts} from './oldtown.mjs'
 
-export const worksIds=new Set(['school','college','frame','engine','dial','tank','camp','army','repair','air','gun','mill','power','depot','food','mine','wood','quarry'])
+export const worksIds=new Set(['coal','plate','track','turret','school','college','frame','engine','dial','tank','camp','army','repair','air','gun','mill','power','depot','food','mine','wood','quarry'])
 const cube=new T.BoxGeometry(),drum=new T.CylinderGeometry(.5,.5,1,18),rod=new T.CylinderGeometry(.5,.5,1,8)
 const ore=new T.DodecahedronGeometry(.5,0),finial=new T.ConeGeometry(.5,1,12),ball=new T.IcosahedronGeometry(.5,1)
 const spire=new T.CylinderGeometry(.12,.707,1,4,1,false,Math.PI/4)
@@ -311,7 +311,74 @@ export function district(id,lv,part,kit,tree,plumes,r){
  }
  box(0,.144,0,xMax*2-.12,.295,zMax*2-.12,0x937e67,flags)
  for(const j of [-1,1])box(0,.26,j*(zMax-.27),2*xMax-.4,.106,.39,0x665347,setts)
- if(id==='college'||id==='school'){
+ if(id==='coal'){
+  hall(-2.4,-2.53,8.75,6.82,5.3,3,rust)
+  roof(-2.4,-2.53,9.4,7.4,5.44,2.35,slate,true)
+  for(const z of [-2.4,.5]){
+   for(const s of [-1,1]){
+    beam(4.25+s*2.56,.32,z,4.25+s*.91,10.37,z,.36,iron)
+    beam(4.25+s*2.08,2.42,z,4.25-s*1.32,8.33,z,.16,gold)
+   }
+   for(let i=1;i<5;i++)box(4.25,i*2.06,z,5.31-.65*i,.22,.25,iron,metal)
+   wheel(4.25,10.1,z,3.44,.43,iron)
+   wheel(4.25,10.1,z,2.86,.48,rust)
+   for(let i=0;i<6;i++)box(4.25,10.1,z,3.18,.13,.58,gold,metal,0,0,i*Math.PI/6)
+   wheel(4.25,10.1,z,.8,.8,black)
+   beam(5.96,10.1,z,5.96,1,z,.08,black)
+  }
+  box(4.25,8.41,-.95,4.51,.25,4.23,slate,metal)
+  for(let i=0;i<3;i++){
+   const x=-4.62+i*4.58
+   for(const s of [-1,1])box(x,.44,4.47+s*1.02,4.65,.2,.17,iron)
+   for(const s of [-1,1])wheel(x+s*1.23,.87,5.53,.95,.36,black)
+   box(x,1.73,4.47,3.99,1.38,2.87,iron,metal)
+   for(let j=0;j<5;j++)box(x-1.89+j*.946,1.73,5.93,.123,1.38,.13,gold)
+   for(let j=0;j<24;j++)part(x+3*(r()-.5),2.3+r()*.59,4.47+1.98*(r()-.5),1.07,1.22,.91,j%2?black:0x36393a,ore)
+  }
+ }else if(['plate','track','turret'].includes(id)){
+  const rolling=id==='plate',gun=id==='turret',h=rolling?6.85:5.72
+  hall(-.9,-2.6,11.55,6.57,h,3,gun?rust:brick,1,true)
+  roof(-.9,-2.6,12.19,7.21,h+.12,2.22,gun?copper:slate,true)
+  tower(6.19,-4.63,rolling?11.22:8.33,1.92)
+  doorway(-.9,.69,.87,3.14,4.31,true)
+  if(gun){
+   crane(0,4.63,12.05,3.51,6.82)
+   for(const x of [-3.34,2.88]){
+    pipe(x,.81,4.51,4.31,1.03,iron)
+    pipe(x,1.47,4.51,3.94,.35,gold)
+    part(x,2.28,4.51,4.19,1.47,3.61,red,stackForm,0,0,0,metal)
+    pipe(x,3.13,4.51,1.85,.25,black)
+    pipe(x,3.34,4.51,1.51,.26,slate)
+    for(const s of [-1,1]){
+     wheel(x+s*.57,2.34,6.37,.74,1.83,iron)
+     wheel(x+s*.57,2.34,7.26,.48,.13,black)
+    }
+   }
+  }else if(rolling){
+   for(const x of [-4.74,4.74])for(let j=0;j<6;j++){
+    box(x,.61+.35*j,4.64,4.12,.29,3.5,j%2?slate:iron,metal)
+    for(const s of [-1,1])box(x+s*1.29,.77+.35*j,4.64,.23,.08,3.53,gold)
+   }
+   for(const s of [-1,1])box(s*1.74,2.41,4.61,.76,4.18,3.1,rust,metal)
+   for(let j=0;j<2;j++){
+    const y=1.53+j*1.67
+    wheel(0,y,4.61,2.54,3.38,iron)
+    wheel(0,y,6.24,1.96,.34,j?gold:0xe5641f)
+    wheel(0,y,6.47,.93,.32,black)
+   }
+   box(0,4.64,4.61,4.42,.51,3.52,slate,metal)
+  }else{
+   for(const x of [-3.46,3.46])for(const z of [3.1,5.72]){
+    for(let j=-1;j<=1;j++){
+     wheel(x+j*1.81,1.59,z,2.05,1.28,black)
+     wheel(x+j*1.81,1.59,z,1.68,1.35,slate)
+     wheel(x+j*1.81,1.59,z,.66,1.49,gold)
+    }
+    for(let j=-4;j<=4;j++)for(const s of [-1,1])box(x+j*.48,1.59+s*1.12,z,.42,.29,1.72,iron,metal)
+    for(let j=-3;j<=3;j++)for(const s of [-1,1])box(x+s*(1.96+1.12*Math.cos(.4*j)),1.59+1.12*Math.sin(.4*j),z,.29,.4,1.72,iron,metal,0,0,s*.4*j)
+   }
+  }
+ }else if(id==='college'||id==='school'){
   const grand=id==='college',w=grand?25.56:11.32,h=grand?9.88:7.66
   hall(0,-1.04,w,7.42,h,grand?7:3,grand?0xc19462:brick,2,true)
   roof(0,-1.04,w+.79,7.91,h+.17,3.06,grand?copper:slate)

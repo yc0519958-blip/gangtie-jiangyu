@@ -1,11 +1,12 @@
 import {skills,training,crops,parts,professions,teach,phaseOf,fieldStep} from './economy.mjs'
+import {armoredGoods,unitRecipe,productionOrder,industryRank,models} from './armor.mjs'
 // Coordinates are in 16 m lots relative to the southern gate.
 export const origin=[-3792,1152],pitch=16
-export const goods={food:'粮食',wood:'木材',stone:'石料',ore:'铁矿',steel:'钢铁',ration:'军粮',flour:'面粉',bread:'面包',flax:'亚麻',cloth:'布料',clothes:'成衣',...parts}
+export const goods={food:'粮食',wood:'木材',stone:'石料',ore:'铁矿',steel:'钢铁',ration:'军粮',flour:'面粉',bread:'面包',flax:'亚麻',cloth:'布料',clothes:'成衣',...parts,...armoredGoods}
 export const groups=['城镇','农业','工业','军备']
 export const catalog={}
 function add(id,name,cost,w,d,jobs,power,info,recipe={}){
- const category=Math.floor(Object.keys(catalog).length/6)
+ const category=Object.hasOwn(armoredGoods,id)?6:Math.floor(Object.keys(catalog).length/6)
  catalog[id]={id,name,cost,w,d,jobs,power,info,category,...recipe}
 }
 add('home','花园洋房',480,1,1,0,1,'提供 40 个居住名额')
@@ -27,7 +28,7 @@ add('mill','炼钢厂',1700,2,1,12,5,'消耗 6 铁矿，产出 4 钢铁',{use:{o
 add('food','食品厂',1100,1,1,6,2,'消耗 8 粮食，制成 6 军粮',{use:{food:8},make:{ration:6}})
 add('depot','物流仓库',800,1,1,3,1,'木材、石料、铁矿、钢铁容量各增加 400')
 add('camp','兵营',1100,1,1,8,2,'消耗 3 军粮，训练 3 名预备兵',{use:{ration:3},make:{recruit:3}})
-add('tank','战车工厂',2200,2,1,14,4,'消耗 5 钢铁，组装 1 辆泰坦',{use:{steel:5},make:{armor:1}})
+add('tank','战车工厂',2200,2,1,14,4,'按装甲订单消耗整套零件，组装 1 辆坦克',{use:models.armor.use,make:{armor:1}})
 add('army','军需库',1200,1,1,6,1,'消耗 6 军粮，运往前线换取 80 战备金',{use:{ration:6},make:{fund:80}})
 add('repair','维修站',1500,1,1,8,2,'消耗 2 钢铁，制成 1 个维修包',{use:{steel:2},make:{kit:1}})
 add('gun','城防炮塔',1500,1,1,5,2,'主城每级额外获得 100 耐久，上限 600')
@@ -43,6 +44,10 @@ add('college','工科大学',2600,2,1,8,3,'每 3 期用 3 面包将 2 名空闲�
 add('frame','机体工坊',1550,1,1,7,2,'木材 4、钢铁 3、布料 2 → 机体 1',{use:{wood:4,steel:3,cloth:2},make:{frame:1}})
 add('engine','发动机厂',1960,1,1,9,4,'钢铁 2 → 发动机 1',{use:{steel:2},make:{engine:1}})
 add('dial','精密仪表厂',1800,1,1,8,3,'钢铁 1、布料 1 → 仪表组 1',{use:{steel:1,cloth:1},make:{dial:1}})
+add('coal','煤矿场',980,1,1,7,1,'采出 6 煤炭',{make:{coal:6}})
+add('plate','装甲轧制厂',1560,1,1,8,3,'钢铁 4、煤炭 2 → 装甲板 2',{use:{steel:4,coal:2},make:{plate:2}})
+add('track','履带厂',1320,1,1,6,2,'钢铁 2、铁矿 2 → 履带 2',{use:{steel:2,ore:2},make:{track:2}})
+add('turret','炮塔车间',1820,1,1,8,3,'钢铁 2、煤炭 1、木材 1 → 炮塔 1',{use:{steel:2,coal:1,wood:1},make:{turret:1}})
 catalog.road={id:'road',name:'道路',cost:40,w:1,d:1,jobs:0,power:0,info:'连接到北侧城门，沿路建筑才能运转'}
 export const key=(x,z)=>x+','+z
 export const inside=(x,z)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=-4&&x<=16&&z>=0&&z<=18
@@ -72,13 +77,16 @@ export function startTown(){
  put('wood',-1,5,1);put('quarry',-1,6,1);put('home',1,8);put('home',2,8)
  plots.filter(b=>crops[b.id]).forEach((b,i)=>b.phase=[0,3,1,2][i])
  put('hen',6,7,3);put('garden',3,5,2);put('wind',6,8);put('bakery',3,8)
- return {version:1,plots,money:50000,pop:100,stock:{food:180,wood:100,stone:80,ore:0,steel:0,ration:30,recruit:0,armor:0,jet:0,fund:0,kit:0,flour:0,bread:0,flax:0,cloth:0,clothes:0,frame:0,engine:0,dial:0,compost:0},staff:{tech:0,eng:0},turn:0,policy:0,stage:0}
+ return {version:1,plots,money:50000,pop:100,stock:{food:180,wood:100,stone:80,ore:0,steel:0,ration:30,recruit:0,armor:0,jet:0,fund:0,kit:0,flour:0,bread:0,flax:0,cloth:0,clothes:0,frame:0,engine:0,dial:0,compost:0,coal:0,plate:0,track:0,turret:0,heavy:0},order:'armor',priority:'land',staff:{tech:0,eng:0},turn:0,policy:0,stage:0}
 }
 export function readTown(raw){
  const t=JSON.parse(raw)
- if(t?.stock)for(const k of ['bread','flour','flax','cloth','clothes',...Object.keys(parts)])t.stock[k]??=0
+ if(t?.stock)for(const k of ['bread','flour','flax','cloth','clothes',...Object.keys(parts),...Object.keys(armoredGoods),'heavy'])t.stock[k]??=0
  const valid=n=>Number.isSafeInteger(n)&&n>=0
  if(t?.version!==1||!Array.isArray(t.plots)||![t.money,t.pop,t.turn,t.stage,...Object.keys(startTown().stock).map(k=>t.stock[k])].every(valid)||![0,1,2].includes(t.policy))throw Error('家园记录异常')
+ t.order??='armor'
+ t.priority??=t.plots.some(b=>b.id==='air')?'air':'land'
+ if(!['armor','heavy'].includes(t.order)||!['air','land'].includes(t.priority))throw Error('军工订单异常')
  const staff=t.staff??{tech:0,eng:0}
  if(!valid(staff.tech)||!valid(staff.eng)||staff.tech+staff.eng>t.pop)throw Error('人员记录异常')
  const used=new Set()
@@ -95,7 +103,7 @@ export function readTown(raw){
  return {version:1,plots:t.plots.map(({id,x,z,rot,lv,phase,paused,fertilize})=>({
    id,x,z,rot,lv,...(phase!==undefined?{phase}:{}),...(paused?{paused}:{}),...(fertilize===false?{fertilize}:{})
   })),money:t.money,pop:t.pop,
-  stock:Object.fromEntries(Object.keys(startTown().stock).map(k=>[k,t.stock[k]])),staff:{tech:staff.tech,eng:staff.eng},turn:t.turn,policy:t.policy,stage:t.stage}
+  stock:Object.fromEntries(Object.keys(startTown().stock).map(k=>[k,t.stock[k]])),order:t.order,priority:t.priority,staff:{tech:staff.tech,eng:staff.eng},turn:t.turn,policy:t.policy,stage:t.stage}
 }
 const dirs=[[0,-1],[1,0],[0,1],[-1,0]]
 export function network(t){
@@ -130,7 +138,7 @@ export function inspect(t,net){
  const active=new Map(),reason=new Map(),taken={tech:0,eng:0},irrigated=new Set()
  let jobs=0,energy=12,used=0,water=100,housing=100
  const priority=['power','water','home','flat','wheat','corn','veg','wood','quarry','silo','depot','hall']
- const rank=b=>priority.includes(b.id)?priority.indexOf(b.id):99
+ const rank=b=>priority.includes(b.id)?priority.indexOf(b.id):99+industryRank(b,t)
  for(const b of [...t.plots].sort((a,b)=>rank(a)-rank(b))){
   const c=catalog[b.id]
   if(b.paused){reason.set(b,'已手动停工');continue}
@@ -160,7 +168,7 @@ export function inspect(t,net){
  for(const b of t.plots)if(crops[b.id]&&!reason.has(b)&&spare>=12*b.lv){
   irrigated.add(b);spare-=12*b.lv
  }
- const limits={frame:12,engine:24,dial:12,compost:50,flour:foodCap,bread:foodCap,flax:cap,cloth:cap,clothes:cap,food:foodCap,ration:foodCap,wood:cap,stone:cap,ore:cap,steel:cap,armor:10,jet:6,recruit:100,fund:2000,kit:8}
+ const limits={coal:cap,plate:16,track:10,turret:8,heavy:6,frame:12,engine:24,dial:12,compost:50,flour:foodCap,bread:foodCap,flax:cap,cloth:cap,clothes:cap,food:foodCap,ration:foodCap,wood:cap,stone:cap,ore:cap,steel:cap,armor:10,jet:6,recruit:100,fund:2000,kit:8}
  const life=neighbourhood(t,net,reason,water)
  return {jobs,used,energy,water,housing,reason,count,limits,life,taken,irrigated}
 }
@@ -225,9 +233,9 @@ export function cycle(t,net){
  let trade=0,maintenance=0
  const notices=new Map()
  // Schools and assembly run after the suppliers regardless of placement order.
- const order=b=>({wheat:1,corn:1,veg:1,flax:1,wood:1,mine:1,loom:2,wind:2,mill:2,bakery:3,school:4,college:5,frame:6,engine:6,dial:6,air:7}[b.id]||3)
+ const order=b=>productionOrder(b,t)
  for(const b of [...t.plots].sort((u,v)=>order(u)-order(v))){
-  const c=catalog[b.id]
+  const c=unitRecipe(b,t,catalog)
   if(a.reason.has(b)||b.id==='road')continue
   maintenance+=Math.ceil(c.cost/330)*b.lv
   if(crops[b.id]){
@@ -240,6 +248,12 @@ export function cycle(t,net){
    const missing=Object.keys(c.use||{}).find(k=>s[k]<c.use[k])
    if(missing){notices.set(b,'缺少'+goods[missing]);break}
    if(c.make&&Object.keys(c.make).some(k=>s[k]+c.make[k]>a.limits[k])){notices.set(b,'仓储已满，暂停生产');break}
+   // A jet needs a pair. With one engine per cycle, sorting alone lets
+   // the smaller order consume every single engine before a pair can form.
+   if(b.id==='tank'&&t.priority==='air'&&a.count('air')&&s.jet<a.limits.jet&&
+      s.engine<catalog.air.use.engine&&Object.entries(catalog.air.use).every(([k,q])=>k==='engine'||s[k]>=q)){
+    notices.set(b,'发动机预留给航空');break
+   }
    pay(t,c.use||{})
    if(b.id==='cow'||b.id==='hen')s.compost=Math.min(a.limits.compost,s.compost+(b.id==='cow'?2:1))
    for(const [k,v] of Object.entries(c.make||{}))s[k]+=v
@@ -251,10 +265,12 @@ export function cycle(t,net){
  return {profit,tax,trade,maintenance,fed,notices}
 }
 export const goals=[
- ['home',7,'增建一栋花园洋房'],['veg',2,'开辟第二座菜园'],['mine',1,'开发铁矿'],['mill',1,'冶炼钢铁'],['food',1,'加工军粮'],['camp',1,'训练预备兵'],['tank',1,'组装泰坦坦克'],['army',1,'建立前线补给']
+ ['home',7,'增建一栋花园洋房'],['veg',2,'开辟第二座菜园'],['mine',1,'开发铁矿'],['mill',1,'冶炼钢铁'],['food',1,'加工军粮'],['camp',1,'训练预备兵'],['tank',1,'建装甲生产线，造首辆坦克'],['army',1,'建立前线补给']
 ]
 export function progress(t,a){
- while(t.stage<goals.length&&a.count(goals[t.stage][0])>=goals[t.stage][1]){
+ while(t.stage<goals.length){
+  const [id,n]=goals[t.stage]
+  if(id==='tank'?!(t.stock.armor||t.stock.heavy):a.count(id)<n)break
   t.money+=500;t.stage++
  }
 }

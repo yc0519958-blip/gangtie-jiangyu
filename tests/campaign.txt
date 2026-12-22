@@ -4,7 +4,7 @@ window.QA={draw:render,test(){
  $('start').click();$('works').click();check(gold===480,'pay')
  tick(6);check(works,'factory')
  tick(4);check(gold===560,'ore')
- choose(5);$('train').click();check(gold===170&&production[0].at-clock===6,'training')
+ choose(2);$('train').click();check(gold===200&&production[0].at-clock===6,'training')
  check($('refine').disabled,'overspend')
  for(let j=0;j<180&&forts[1].team;j++)tick(1)
  check(!forts[1].team,'capture')
@@ -13,7 +13,7 @@ window.QA={draw:render,test(){
  let balance=gold;tick(10);check(gold>=balance+160,'second income')
  for(let i=0;i<1080&&mode=='fight';i++){
  if(available()&&!$('refine').disabled)$('refine').click()
- choose(mine().some(u=>u.id===6)?5:6);if(!$('train').disabled)$('train').click()
+ choose(mine().some(u=>u.id===6)?2:6);if(!$('train').disabled)$('train').click()
  tick(1)
  }
  return {hp:forts[4].hp,mode,clock,gold,pits:pits.filter(p=>p.plant).length,forts:forts.map(p=>p.team),army:mine().map(u=>[u.id,Math.round(u.x),Math.round(u.z)])}
