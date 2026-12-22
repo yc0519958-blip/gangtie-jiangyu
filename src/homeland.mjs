@@ -1,6 +1,16 @@
 import {startTown,readTown,inspect,network,key,lot,point,catalog,cycle,each,inside,afford,pay,bill,goals,progress,goods,groups,size,promote} from './town.mjs'
 import {township,thumbnails} from './borough.mjs'
 
+import example from '../docs/OldTown.json'
+
+const views=[
+ ['camp','军工街全景','兵营、战车厂与军需库',6.34,9.88,50,.51,.68],
+ ['tank','装配大厅','拱形钢顶与贯通式车间',6.68,9.79,29,.42,.526],
+ ['repair','吊装场','龙门吊与检修平台',6.2,10.34,45,3.56,.605],
+ ['army','军需库','装卸棚与转运货场',8,9.8,29,.55,.62],
+ ['air','航空基地','双机库与机场塔台',10,10.5,54,3.65,.68],
+ ['mill','冶炼区','熔炉、管廊与矿场',2.1,10,52,3.54,.61]
+]
 const saveKey='ironfront.homeland.1'
 const $=id=>document.getElementById(id)
 const fmt=n=>Math.floor(n).toLocaleString('zh-CN')
@@ -9,7 +19,14 @@ const names={...goods,armor:'泰坦',jet:'隼影',recruit:'预备兵',kit:'维�
 const costText=c=>Object.entries(c).filter(([,v])=>v).map(([k,v])=>(goods[k]||'₵')+' '+fmt(v)).join(' · ')
 const title=b=>catalog[b.id].name+(b.id==='road'?'':'  Lv.'+b.lv)
 const html=`
-<div id="views"><button id="street">步行街</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="aerial">俯瞰全城</button></div>
+<div id="views"><button id="street">步行街</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="yard">军工区预览</button><button id="aerial">俯瞰全城</button></div>
+<aside id="yardPanel">
+ <div class="council"><strong>曙光军工区</strong></div>
+ <p>参观示范城期间，家园和战斗暂停。退出后继续原进度。</p>
+ <div id="stops"></div>
+ <p>滚轮缩放　Q / E 旋转<br>WASD 移动　Esc 退出参观</p>
+ <button class="accent" id="leaveYard">返回家园</button>
+</aside>
 <div id="ledger"><div id="sum"></div><button id="tempo">▷ 1×</button><button id="freeze">暂停</button></div>
 <aside id="townPanel">
  <div class="council"><strong>曙光新城</strong><button id="saveCity">保存</button></div>
@@ -47,6 +64,7 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
  panel.id='townUI';panel.innerHTML=html;document.body.append(panel)
  const art=township(world,canopy,close),images=thumbnails(gpu)
  let town=startTown(),net,a,last,focus,tool,hover,tab=0,rot=0,elapsed=0,speed=1,stopped=false,visible=false,failed=false
+ let visiting=false,visitTime=0
  let recommended=null,civicText=""
  let disconnected=false,selection='',hint='',pointed=null,seconds=0
  try{
@@ -91,6 +109,10 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
   art.hint(tool?hover:focus,!!hint,!!tool);refresh()
  }
  function cancel(){
+  if(visiting){
+   visiting=false;panel.classList.remove('visiting')
+   art.rebuild(town,net,a);art.animate(seconds,elapsed/10);center()
+  }
   recommended=null
   tool=null;hover=null;focus=null;hint='';pointed=null;mark();draw()
  }
@@ -144,6 +166,7 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
   mark();draw()
  }
  function place(p,right){
+  if(visiting)return
   if(right){cancel();return}
   if(!tool){
    focus=net.tiles.get(key(...lot(p)));mark();draw();return
@@ -180,6 +203,7 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
   notify('已选'+catalog[tool].name+'，左键在绿色位置建造')
  }
  function draw(){
+  if(visiting)return
   if(!visible)return
   const s=town.stock,g=goals[town.stage],b=focus,c=catalog[tool||b?.id]
   const stat=(name,v)=>'<span>'+name+'<b>'+v+'</b></span>'
@@ -283,6 +307,27 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
   if(!b){list(6);selectTool('wind');return notify('先在路边建造风车磨坊')}
   const p=point(b.x,b.z);reset(p.x,p.z,46,.51+b.rot*Math.PI/2,.68)
  }
+ // Only the rendered scene switches to the example. Keep the live simulation and save intact.
+ const stops=views.map(([id,name,desc,x,z,s,az,tilt],i)=>{
+  const button=document.createElement('button')
+  button.id='stop'+i
+  button.innerHTML='<img src="'+images[id]+'" alt=""><span>'+name+'<small>'+desc+'</small></span>'
+  button.onclick=()=>{
+   stops.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+   const p=point(x,z);reset(p.x,p.z,s,az,tilt)
+  }
+  $('stops').append(button)
+  return button
+ })
+ $('yard').onclick=()=>{
+  cancel()
+  const sample=readTown(JSON.stringify(example)),roads=network(sample)
+  visiting=true;visitTime=7
+  panel.classList.add('visiting')
+  art.rebuild(sample,roads,inspect(sample,roads))
+  stops[0].click();art.animate(visitTime,.7)
+ }
+ $('leaveYard').onclick=cancel
  $('aerial').onclick=()=>{cancel();const p=point(6,9);reset(p.x,p.z,371,0,1.04)}
  $('cityCenter').onclick=()=>{cancel();center()}
  $('toBattle').onclick=exit
@@ -297,6 +342,9 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
  rebuild(false);list(0)
  window.addEventListener('pagehide',()=>save())
  function tick(dt){
+  if(visiting){
+   visitTime+=dt;art.animate(visitTime,visitTime%10/10);refresh();return
+  }
   if(stopped&&visible)return
   elapsed+=dt*speed;seconds+=dt*speed
   if(elapsed>=10){
@@ -309,7 +357,7 @@ export function homeland({world,gpu,canopy,close,reset,refresh,notify,conflict,d
   if(visible||conflict().started){art.animate(seconds,elapsed/10);refresh()}
  }
  return {enter,exit,tick,draw,place,move,rotate,cancel,
-  get active(){return visible},get paused(){return stopped&&visible},
+  get active(){return visible},get paused(){return (stopped||visiting)&&visible},
   get shield(){return Math.min(600,a.count('gun')*100)},
   blocked(x,z){const b=net.tiles.get(key(...lot({x,z})));return !!b&&b.id!=='road'}}
 }

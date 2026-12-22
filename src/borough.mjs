@@ -1,3 +1,5 @@
+import {district,worksIds} from './industrial.mjs'
+import {patina} from './patina.mjs'
 import {workshops,livestock} from './crafts.mjs'
 import {streetKit,surfacing,masonry,flags,boards} from './oldtown.mjs'
 import {streetLife} from './residents.mjs'
@@ -18,7 +20,7 @@ mat.onBeforeCompile=s=>{
  surfacing(s)
 }
 const cache=new Map()
-function geometry(id,variant){
+export function geometry(id,variant){
  const plants=[],trees=[],facade=[],plumes=[]
  let crop=0
  const positions=[],normals=[],colors=[],obj=new T.Object3D(),p=new T.Vector3(),n=new T.Vector3(),rgb=new T.Color()
@@ -31,7 +33,7 @@ function geometry(id,variant){
   for(let i=0;i<(g.index||a.position).count;i++){
    const j=g.index?g.index.array[i]:i
    p.fromBufferAttribute(a.position,j).applyMatrix4(obj.matrix)
-   n.fromBufferAttribute(a.normal,j).applyQuaternion(obj.quaternion)
+   n.fromBufferAttribute(a.normal,j).divide(obj.scale).normalize().applyQuaternion(obj.quaternion)
    const ao=(id==="rotor"?1:.76+.24*Math.max(0,Math.min(1,p.y*.9)))*(.87+.23*a.position.getY(j))
    const u=Math.abs(a.normal.getX(j))>.7?d:w,v=Math.abs(a.normal.getY(j))>.7?d:h
    facade.push((a.uv?.getX(j)||0)*u,(a.uv?.getY(j)||0)*v,tag)
@@ -42,7 +44,7 @@ function geometry(id,variant){
   part(x,h*.33,z,.23,h*.65,.23,0x654937,cylinder)
   trees.push([x,z,h*1.42,r()])
  }
-  const kit=streetKit(part,tree,r,plumes)
+ const kit=streetKit(part,tree,r,plumes)
  function silo(x,z,h,w,c){
   part(x,h*.5,z,w,h,w,c,cylinder,0,0,0,id==="water"?masonry:boards)
   for(let j=0;j<5;j++)part(x,.46+(h-.9)*j/4,z,w+.16,.16,w+.16,steel,cylinder)
@@ -85,15 +87,10 @@ function geometry(id,variant){
   }
   kit.roof(x,h,z,w+.82,d+.92,Math.min(3.4,d*.29),roof,c)
  }
- function stack(x,z,h){
-  part(x,h/2,z,1.9,h,1.9,brick,cylinder,0,0,0,masonry);plumes.push([x,h+.3,z])
-  for(let j=1;j<=3;j++)part(x,h-j*1.9,z,1.98,1,1.98,trim,cylinder)
-  part(x,h,z,2.2,.5,2.2,dark,cylinder)
-  part(x,h/2,z+.96,.32,h,.23,steel)
-  for(let j=1;j<h;j+=.48)part(x,j,z+1.11,.45,.084,.15,trim)
- }
  const {w=1,d=1}=catalog[id]||{},a=w*pitch/2,b=d*pitch/2
- if(id==='grove'){
+ if(worksIds.has(id)){
+  district(id,variant,part,kit,tree,plumes,r)
+ }else if(id==='grove'){
   for(let j=0;j<7;j++)tree((r()-.5)*12,(r()-.5)*12,4+r()*8)
  }else if(['truck','rotor','wind','garden'].includes(id)){
   workshops(id,part,tree,kit,r)
@@ -149,18 +146,6 @@ function geometry(id,variant){
   part(0,.16,0,2*a-.24,.29,2*b-.24,0x918d7e,cube,0,0,0,flags)
   for(let s of [-1,1])part(0,.32,(b-.49)*s,a*2-.93,.1,.15,amber)
   kit.lantern(a-1,b-1)
-  if(id==='air'){
-   part(0,.34,7,46,.21,12,asphalt)
-   for(let i=-21;i<=21;i+=4)part(i,.46,7,2,.04,.24,trim)
-   for(let x of [-16,-2])shed(x,-7,12,11,6,steel,slate)
-   part(16,5,-8,4,10,4,trim);part(16,10,-8,6,2,6,glass);part(16,11.3,-8,6.4,.55,6.4,brick)
-   part(5,1.2,7,10,.89,1.4,trim);part(4,1.3,7,4,.44,8,steel,cube,0,0,.22)
-   part(1,2,7,2,1.6,.36,brick)
-  }else if(id==='gun'){
-   for(let i=0;i<4;i++)part(0,.65+i,0,11-i,1.2,11-i,i===2?brick:dark,cylinder)
-   part(0,5,0,6,3,6,steel)
-   for(let x of [-1.6,1.6])part(x,6,3,1,1,8,dark,cube,0,-.24)
-  }else if(id==='silo'||id==='water'){
    if(id==='water'){
     kit.barrel(-2,5.08,-1.95,7.4,9.97,brick)
     for(let i=0;i<10;i++){
@@ -176,33 +161,6 @@ function geometry(id,variant){
     silo(4.5,-3,5,3.81,steel)
    }else for(let x of [-3.42,3.42])silo(x,-2.34,11,5.8,trim)
    shed(-2,4,7,4,3,cream,slate)
-  }else{
-   const military=catalog[id].category===3,heavy=['power','mill','tank'].includes(id)
-   shed(heavy?-6:-1.9,-1,heavy?14:8.3,10,heavy?7:5,military?steel:brick,military?tile:slate)
-   for(let i=0;i<5;i++){
-    const x=i*.82-a+1
-    part(x,.34,5.67,.38,.04,2.1,amber,cube,0,0,.38)
-   }
-   for(let j=0;j<4;j++)part(a-1.18,.58+Math.floor(j/2)*.78,4.2+j%2*.87,.86,.72,.84,0xbc8d51)
-   if(heavy){
-    for(let x of [5,11]){
-     if(id!=='tank'){stack(x,-4,16);silo(x,2,6,4.84,id==='mill'?steel:trim)}
-     else shed(x,-.7,5,9,5,slate,steel)
-    }
-   }else if(id==='mine'||id==='quarry'||id==='wood'){
-    for(let i=0;i<13;i++)part(4+r()*2,.6+r()*2,r()*10-5,2,1.85,id==='wood'?5:2.6,id==='mine'?0x4c4343:id==='wood'?0xac7340:0xb8afa5,id==='wood'?cylinder:bush,0,1.57)
-    if(id==='wood')for(let j=0;j<3;j++)tree(-6+j*4,-6.6,6+r()*3)
-    if(id==='mine'){
-     for(let x of [3,6])part(x,5,0,.44,10,.44,dark)
-     part(4.5,10,0,5,.53,4,brick)
-    }
-   }else if(id==='food')silo(4.58,-2,6,4,trim)
-   else{
-    for(let i=0;i<3;i++)part(4.5,1.29,i*3.6-4,3,2,3,id==='army'?0x576339:id==='repair'?amber:0x997449)
-    if(id==='camp')for(let j=-1;j<=1;j++)tree(6,j*4,4.8)
-    if(military){part(-6,5,6,.13,10,.13,steel);part(-4.45,9,6,3,1.84,.1,brick)}
-   }
-  }
  }
  const geo=new T.BufferGeometry()
  for(const [name,arr] of [['position',positions],['normal',normals],['color',colors]])geo.setAttribute(name,new T.Float32BufferAttribute(arr,3))
@@ -213,7 +171,9 @@ function geometry(id,variant){
 function mesh(id,v=0){
  const tag=id+':'+v
  if(!cache.has(tag))cache.set(tag,geometry(id,v))
- const o=new T.Mesh(cache.get(tag),mat)
+ const geo=cache.get(tag)
+ if(worksIds.has(id)&&!geo.userData.finish)geo.userData.finish=patina(geo)
+ const o=new T.Mesh(geo,geo.userData.finish||mat)
  o.castShadow=o.receiveShadow=true
  return o
 }
@@ -230,7 +190,7 @@ export function thumbnails(gpu){
   const m=mesh(c.id,c.id==='home'?2:c.id==='tailor'?1:c.id==='loom'?3:0),v=m.geometry.boundingSphere.center
   if(c.id==="wind"){const blades=mesh("rotor");blades.position.set(0,10.5,4.24);blades.rotation.z=.48;m.add(blades)}
   scene.add(m)
-  const h=Math.max(10.8,6.3*Math.max(c.w,c.d)+3.7,v.y+2.6)
+  const h=Math.max(10.8,6.3*Math.max(c.w,c.d)+3.7,v.y+2.6,worksIds.has(c.id)?m.geometry.boundingSphere.radius*.846:0)
   Object.assign(cam,{left:-h*1.8,right:h*1.8,top:h,bottom:-h})
   cam.position.set(24,36,52).add(v);cam.lookAt(v);cam.updateProjectionMatrix()
   gpu.render(scene,cam);images[c.id]=gpu.domElement.toDataURL()
@@ -290,15 +250,18 @@ export function township(world,canopy,close){
    }else if(['flat','home','market','hall','bakery','tailor','loom'].includes(b.id)){
     v=(Math.abs(b.x+2*b.z+1)%4)+4*(b.lv-1)
    }
+   if(worksIds.has(b.id))v=b.lv-1
    const o=mesh(b.id,v);locate(o,b);blocks.add(o)
-   if(!['home','flat','hall','market','bakery','loom','tailor'].includes(b.id))o.scale.y=1+.14*(b.lv-1)
+   if(!worksIds.has(b.id)&&!['home','flat','hall','market','bakery','loom','tailor'].includes(b.id))o.scale.y=1+.14*(b.lv-1)
    if(b.id==='wind'){
     const blades=mesh('rotor')
     blades.position.set(0,10.5,4.24);blades.rotation.z=.39;o.add(blades)
     if(!a.reason.has(b))rotors.push(blades)
    }
    if(!a.reason.has(b))for(const [x,y,z] of o.geometry.userData.plumes){
-    sources.push(new T.Vector3(x,y*o.scale.y,z).applyQuaternion(o.quaternion).add(o.position))
+    const origin=new T.Vector3(x,y*o.scale.y,z).applyQuaternion(o.quaternion).add(o.position)
+    if(worksIds.has(b.id))sources.unshift(origin)
+    else sources.push(origin)
    }
    if(b.id==='road'||!net.links.has(b)||cars.length>=7||!catalog[b.id].make)continue
    const route=[]
