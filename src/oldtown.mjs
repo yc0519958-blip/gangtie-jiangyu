@@ -93,6 +93,10 @@ export function streetKit(part,tree,rand,plumes){
   }
  }
  function street(mask){
+  // The high bits mark factory entrances. Keep street furniture out of
+  // the entire turning apron, including corners shared by two road tiles.
+  const drives=mask>>4
+  mask&=15
   slab(0,.134,0,16,.27,16,0xc2b399,flags)
   slab(0,.166,0,7.4,.239,7.4,0x81766b,setts)
   for(let j=0;j<4;j++){
@@ -103,6 +107,9 @@ export function streetKit(part,tree,rand,plumes){
      slab(x*5.85+v*z*3.76,.256,z*5.85+v*x*3.76,x?4.3:.27,.17,x?.27:4.3,stone,flags)
      slab(x*5.85+v*z*3.46,.287,z*5.85+v*x*3.46,x?4.3:.21,.016,x?.21:4.3,0x453d38)
     }
+   }else if(drives&(1<<j)){
+    slab(x*5.87,.29,z*5.87,x?4.26:15.98,.058,x?15.98:4.26,0x696664,flags)
+    for(let i=-6;i<=6;i++)slab(x*4.22+z*i*1.17,.34,z*4.22+x*i*1.17,x?.48:.52,.027,x?.52:.48,i%2?0xb48944:0x454139,0,0,.36)
    }else{
     if(j===0||j===3)bench(x*6.92+z*2.86,z*6.92+x*2.86,j===0?0:angle)
     else{
@@ -111,6 +118,7 @@ export function streetKit(part,tree,rand,plumes){
     }
    }
   }
+  if(drives)return
   lantern(6.48,6.47)
   if(mask===10||mask===5){
    slab(-6.7,.275,-6.7,2.3,.16,2.31,0x6d6437)

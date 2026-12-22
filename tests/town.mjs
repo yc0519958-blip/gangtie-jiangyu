@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {catalog,startTown,cycle,network,inspect,readTown,bill,pay,afford,point,lot} from '../src/town.mjs'
+import {size,expansion,catalog,startTown,cycle,network,inspect,readTown,bill,pay,afford,point,lot} from '../src/town.mjs'
 
 const t=startTown(),net=network(t)
 assert.equal(Object.keys(catalog).length,40)
@@ -23,7 +23,7 @@ assert.equal(disconnected.count('power'),0)
 assert.equal(disconnected.housing,100)
 const chain=startTown()
 const add=(id,x,z,rot=0)=>chain.plots.push({id,x,z,rot,lv:1})
-add('mine',2,5);add('mill',2,6,0);add('tank',7,8);add('camp',4,8)
+add('mine',2,5);add('mill',2,6,0);add('tank',7,10);add('camp',4,8)
 let grid=network(chain)
 assert.equal(inspect(chain,grid).count('mill'),0)
 add('road',2,7);add('road',2,8) // Temporarily overlap starter home
@@ -39,6 +39,27 @@ assert.equal(chain.stock.armor,0,'steel alone cannot produce a tank')
 assert.equal(chain.stock.steel,8)
 assert.equal(chain.stock.recruit,6)
 assert.deepEqual(readTown(JSON.stringify(chain)),chain)
+// A rotated hall must occupy all six cells and must never displace old lots.
+for(let rot=0;rot<4;rot++){
+ const town=startTown()
+ town.version=1
+ town.plots.push({id:'tank',x:6,z:10,rot,lv:2,paused:true})
+ const restored=readTown(JSON.stringify(town)),b=restored.plots.at(-1)
+ assert.deepEqual(size(b),rot%2?[1,2]:[2,1])
+ assert.deepEqual(readTown(JSON.stringify(restored)),restored)
+ assert.equal(expansion(b,network(restored),()=>true),null)
+ const enlarged=expansion(b,network(restored),()=>false)
+ assert.deepEqual(size(enlarged),rot%2?[2,3]:[3,2])
+ assert.equal(enlarged.paused,true)
+ assert.equal(enlarged.lv,2)
+ restored.plots[restored.plots.length-1]=enlarged
+ assert.deepEqual(readTown(JSON.stringify(restored)),restored)
+ assert.equal([...network(restored).tiles.values()].filter(x=>x===enlarged).length,6)
+}
+const packed=startTown()
+packed.plots.push({id:'tank',x:6,z:10,rot:2,lv:1,compact:true})
+for(const x of [5,8])packed.plots.push({id:'home',x,z:10,rot:2,lv:1})
+assert.equal(expansion(packed.plots.at(-3),network(packed),()=>false),null)
 const invalid=startTown()
 invalid.plots[0].rot=1
 assert.throws(()=>readTown(JSON.stringify(invalid)))

@@ -1,4 +1,4 @@
-import {startTown,readTown,inspect,network,key,lot,point,catalog,cycle,each,inside,afford,pay,bill,goals,progress,goods,groups,size,promote} from './town.mjs'
+import {expansion,startTown,readTown,inspect,network,key,lot,point,catalog,cycle,each,inside,afford,pay,bill,goals,progress,goods,groups,size,promote} from './town.mjs'
 import {township,thumbnails} from './borough.mjs'
 
 import arsenalExample from '../docs/Arsenal.json'
@@ -8,10 +8,10 @@ import {flightLine,flightReport,flightTask,extra} from './aviation.mjs'
 import {crops,training} from './economy.mjs'
 
 const views=[
- ['camp','军工街全景','兵营、战车厂与军需库',6.34,9.88,50,.51,.68],
- ['tank','装配大厅','拱形钢顶与贯通式车间',6.68,9.79,29,.42,.526],
- ['repair','吊装场','龙门吊与检修平台',6.2,10.34,45,3.56,.605],
- ['army','军需库','装卸棚与转运货场',8,9.8,29,.55,.62],
+ ['tank','装甲工业区','总装厂与四座配套车间',8.5,13.69,97,3.55,.63,arsenalExample],
+ ['tank','总装大厅','双跨钢顶与门式起重机',6,13.95,51,3.54,.54,arsenalExample],
+ ['turret','零件车间','炮塔、履带、发动机与轧钢',9.73,13.29,55,3.48,.59,arsenalExample],
+ ['army','军需库','装卸棚与转运货场',5,11,29,.55,.62],
  ['air','航空基地','双机库与机场塔台',10,10.5,54,3.65,.68],
  ['college','工科大学','学院与机械技校',6.52,13.14,39,3.56,.62],
  ['wheat','田野与牧场','麦田、玉米与牧牛场',8.42,3.8,67,.59,.71],
@@ -64,6 +64,7 @@ const html=`
  <div id="shop"></div>
  <div id="selectionInfo"></div>
  <div class="farmActions"><button id="fertilize" hidden></button><button id="addCopy" hidden>增建</button><button id="stopWork" hidden></button></div>
+ <button id="expandFactory" hidden>原址扩建为双跨总装厂 · 3 × 2</button>
  <div id="actions"><button id="rotateLot">旋转 R</button><button id="cancelLot">取消 Esc</button><button id="upgradeLot">升级</button><button id="sellLot">拆除</button></div>
  <div id="advice"></div>
 </aside>
@@ -87,10 +88,10 @@ const armyHTML=`<div class="pane"><div id="reserves"></div>
  <p>进入战区后点「立即开战」。战局中可随时返回家园，战斗继续进行。家园自动保存，战局与已派部队仅限本局。</p>
  <button id="attackNow" class="accent">查看前线 ›</button></div>`
 
-export function homeland({thumbs,world,gpu,canopy,close,reset,refresh,notify,conflict,dispatch,obstruct,remap,field}){
+export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,refresh,notify,conflict,dispatch,obstruct,remap,field}){
  const panel=document.createElement('div')
  panel.id='townUI';panel.innerHTML=html;document.body.append(panel)
- const art=township(world,canopy,close),images=thumbnails(gpu)
+ const art=township(world,canopy,close,vehicle,footprint),images=thumbnails(gpu)
  const fresh=()=>arsenal?readTown(JSON.stringify(arsenalExample)):demo?readTown(JSON.stringify(example)):startTown()
  if(demo||arsenal){
   $('cityName').textContent=arsenal?'装甲示范城':'航空示范城'
@@ -136,7 +137,10 @@ export function homeland({thumbs,world,gpu,canopy,close,reset,refresh,notify,con
  function enter(){
   visible=true;document.body.classList.add('building')
   if(arsenal){
-   list(8);const p=point(9.78,13.04);reset(p.x,p.z,51,3.48,.58)
+   list(8)
+   const hall=town.plots.find(b=>b.id==='tank')
+   if(hall)focusFactory(hall)
+   else center()
   }else if(demo){
    list(7);const p=point(6.56,13.14);reset(p.x,p.z,44,3.56,.62)
   }else center()
@@ -369,6 +373,7 @@ export function homeland({thumbs,world,gpu,canopy,close,reset,refresh,notify,con
   $('stopWork').hidden=!b||!(c?.make||training[b.id])
   $('stopWork').textContent=b?.paused?'恢复生产':'暂停生产'
   $('addCopy').hidden=!b||!(tab===7&&flightLine.includes(b.id)||tab===8&&landPlants.includes(b.id))
+  $('expandFactory').hidden=!b?.compact
   $('upgradeLot').hidden=!b||b.lv>=3||b.id==='road'
   $('sellLot').hidden=!b||!b.x&&!b.z
   $('cancelLot').hidden=!b&&!tool
@@ -377,10 +382,16 @@ export function homeland({thumbs,world,gpu,canopy,close,reset,refresh,notify,con
   $('townTip').textContent=tool?hint||'左键建造　·　右键取消　·　绿色可建，建筑需紧邻道路':'滚轮缩放　·　WASD 移动　·　Q / E 旋转　·　空格拖动'
   $('toBattle').textContent=conflict().started?'返回战场 ›':'进入战区 ›'
  }
+ function focusFactory(b){
+  const [w,d]=size(b),p=point(b.x+(w-1)/2,b.z+(d-1)/2)
+  const f=b.compact?.58:1,angle=b.rot*Math.PI/2
+  reset(p.x-7.2*f*Math.sin(angle),p.z-7.2*f*Math.cos(angle),b.compact?36:51,angle+.39,.54)
+ }
  function showPlot(b){
   cancel();focus=b
   const [w,d]=size(b),p=point(b.x+(w-1)/2,b.z+(d-1)/2)
-  reset(p.x,p.z,Math.max(w,d)*14+19,.46+b.rot*Math.PI/2,.66)
+  if(b.id==='tank')focusFactory(b)
+  else reset(p.x,p.z,Math.max(w,d)*14+19,.46+b.rot*Math.PI/2,.66)
   mark();draw()
   if(tab===8||tab===7)$('selectionInfo').scrollIntoView({block:'nearest'})
  }
@@ -412,6 +423,13 @@ export function homeland({thumbs,world,gpu,canopy,close,reset,refresh,notify,con
   const refund=Math.floor(catalog[focus.id].cost*.5)
   if(!confirm('拆除'+title(focus)+'？返还 '+refund+' 资金。'))return
   town.money+=refund;town.plots.splice(town.plots.indexOf(focus),1);cancel();rebuild()
+ }
+ $('expandFactory').onclick=()=>{
+  if(!focus?.compact)return
+  const lot=expansion(focus,net,obstruct)
+  if(!lot)return notify('原址周围没有连续的 3 × 2 空地，请在其他空地增建总装厂')
+  focus.x=lot.x;focus.z=lot.z;delete focus.compact
+  rebuild();showPlot(focus);notify('总装厂已扩建，保留原等级')
  }
  $('upgradeLot').onclick=()=>{
   if(!focus||focus.lv>=3||focus.id==='road')return
@@ -472,11 +490,18 @@ export function homeland({thumbs,world,gpu,canopy,close,reset,refresh,notify,con
   const p=point(b.x,b.z);reset(p.x,p.z,46,.51+b.rot*Math.PI/2,.68)
  }
  // Only the rendered scene switches to the example. Keep the live simulation and save intact.
- const stops=views.map(([id,name,desc,x,z,s,az,tilt],i)=>{
+ let displayedSample
+ const stops=views.map(([id,name,desc,x,z,s,az,tilt,source=example],i)=>{
   const button=document.createElement('button')
   button.id='stop'+i
   button.innerHTML='<img src="'+images[id]+'" alt=""><span>'+name+'<small>'+desc+'</small></span>'
   button.onclick=()=>{
+   if(source!==displayedSample){
+    const sample=readTown(JSON.stringify(source)),roads=network(sample)
+    if(source===arsenalExample)sample.staff={tech:18,eng:6}
+    art.rebuild(sample,roads,inspect(sample,roads));art.animate(visitTime,.7)
+    displayedSample=source
+   }
    stops.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
    const p=point(x,z);reset(p.x,p.z,s,az,tilt)
   }
@@ -485,11 +510,10 @@ export function homeland({thumbs,world,gpu,canopy,close,reset,refresh,notify,con
  })
  $('yard').onclick=()=>{
   cancel()
-  const sample=readTown(JSON.stringify(example)),roads=network(sample)
+  displayedSample=null
   visiting=true;visitTime=7
   panel.classList.add('visiting')
-  art.rebuild(sample,roads,inspect(sample,roads))
-  stops[0].click();art.animate(visitTime,.7)
+  stops[0].click()
  }
  $('leaveYard').onclick=cancel
  $('aerial').onclick=()=>{cancel();const p=point(6,9);reset(p.x,p.z,371,0,1.04)}

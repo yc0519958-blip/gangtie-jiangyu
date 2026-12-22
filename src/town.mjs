@@ -28,7 +28,7 @@ add('mill','炼钢厂',1700,2,1,12,5,'消耗 6 铁矿，产出 4 钢铁',{use:{o
 add('food','食品厂',1100,1,1,6,2,'消耗 8 粮食，制成 6 军粮',{use:{food:8},make:{ration:6}})
 add('depot','物流仓库',800,1,1,3,1,'木材、石料、铁矿、钢铁容量各增加 400')
 add('camp','兵营',1100,1,1,8,2,'消耗 3 军粮，训练 3 名预备兵',{use:{ration:3},make:{recruit:3}})
-add('tank','战车工厂',2200,2,1,14,4,'按装甲订单消耗整套零件，组装 1 辆坦克',{use:models.armor.use,make:{armor:1}})
+add('tank','战车总装厂',2200,3,2,14,4,'按装甲订单消耗整套零件，组装 1 辆坦克',{use:models.armor.use,make:{armor:1}})
 add('army','军需库',1200,1,1,6,1,'消耗 6 军粮，运往前线换取 80 战备金',{use:{ration:6},make:{fund:80}})
 add('repair','维修站',1500,1,1,8,2,'消耗 2 钢铁，制成 1 个维修包',{use:{steel:2},make:{kit:1}})
 add('gun','城防炮塔',1500,1,1,5,2,'主城每级额外获得 100 耐久，上限 600')
@@ -54,8 +54,23 @@ export const inside=(x,z)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=-4&&x<=1
 export const point=(x,z)=>({x:origin[0]+pitch*x,z:origin[1]+pitch*z})
 export const lot=p=>[Math.round((p.x-origin[0])/pitch),Math.round((p.z-origin[1])/pitch)]
 export function size(b){
- const {w,d}=catalog[b.id]
+ const {w,d}=b.id==='tank'&&b.compact?{w:2,d:1}:catalog[b.id]
  return b.rot%2?[d,w]:[w,d]
+}
+// Keep every old cell, preserve orientation and try both sides of the lot.
+export function expansion(b,net,blocked){
+ if(b.id!=='tank'||!b.compact)return null
+ for(const dx of [0,-1])for(const dz of [0,-1]){
+  const candidate={...b,x:b.x+dx,z:b.z+dz}
+  delete candidate.compact
+  let free=true
+  each(candidate,(x,z)=>{
+   const tenant=net.tiles.get(key(x,z))
+   if(!inside(x,z)||tenant&&tenant!==b||blocked(point(x,z)))free=false
+  })
+  if(free)return candidate
+ }
+ return null
 }
 export function each(b,cb){
  const [w,d]=size(b)
@@ -77,13 +92,13 @@ export function startTown(){
  put('wood',-1,5,1);put('quarry',-1,6,1);put('home',1,8);put('home',2,8)
  plots.filter(b=>crops[b.id]).forEach((b,i)=>b.phase=[0,3,1,2][i])
  put('hen',6,7,3);put('garden',3,5,2);put('wind',6,8);put('bakery',3,8)
- return {version:1,plots,money:50000,pop:100,stock:{food:180,wood:100,stone:80,ore:0,steel:0,ration:30,recruit:0,armor:0,jet:0,fund:0,kit:0,flour:0,bread:0,flax:0,cloth:0,clothes:0,frame:0,engine:0,dial:0,compost:0,coal:0,plate:0,track:0,turret:0,heavy:0},order:'armor',priority:'land',staff:{tech:0,eng:0},turn:0,policy:0,stage:0}
+ return {version:2,plots,money:50000,pop:100,stock:{food:180,wood:100,stone:80,ore:0,steel:0,ration:30,recruit:0,armor:0,jet:0,fund:0,kit:0,flour:0,bread:0,flax:0,cloth:0,clothes:0,frame:0,engine:0,dial:0,compost:0,coal:0,plate:0,track:0,turret:0,heavy:0},order:'armor',priority:'land',staff:{tech:0,eng:0},turn:0,policy:0,stage:0}
 }
 export function readTown(raw){
  const t=JSON.parse(raw)
  if(t?.stock)for(const k of ['bread','flour','flax','cloth','clothes',...Object.keys(parts),...Object.keys(armoredGoods),'heavy'])t.stock[k]??=0
  const valid=n=>Number.isSafeInteger(n)&&n>=0
- if(t?.version!==1||!Array.isArray(t.plots)||![t.money,t.pop,t.turn,t.stage,...Object.keys(startTown().stock).map(k=>t.stock[k])].every(valid)||![0,1,2].includes(t.policy))throw Error('家园记录异常')
+ if(![1,2].includes(t?.version)||!Array.isArray(t.plots)||![t.money,t.pop,t.turn,t.stage,...Object.keys(startTown().stock).map(k=>t.stock[k])].every(valid)||![0,1,2].includes(t.policy))throw Error('家园记录异常')
  t.order??='armor'
  t.priority??=t.plots.some(b=>b.id==='air')?'air':'land'
  if(!['armor','heavy'].includes(t.order)||!['air','land'].includes(t.priority))throw Error('军工订单异常')
@@ -92,6 +107,9 @@ export function readTown(raw){
  const used=new Set()
  for(const b of t.plots){
   if(!inside(b.x,b.z)||typeof b.id!=='string'||!Object.hasOwn(catalog,b.id)||![0,1,2,3].includes(b.rot)||![1,2,3].includes(b.lv))throw Error('建筑记录异常')
+  // Existing saves keep their occupied cells until the player expands the site.
+  if(t.version===1&&b.id==='tank')b.compact=true
+  if(b.compact!==undefined&&(b.compact!==true||b.id!=='tank'))throw Error('旧厂区记录异常')
   const phases=training[b.id]?.turns||(crops[b.id]?4:0)
   if(b.phase!==undefined&&(!valid(b.phase)||b.phase>=phases))throw Error('进度异常')
   if(b.paused!==undefined&&(b.id==='road'||typeof b.paused!=='boolean'))throw Error('停工记录异常')
@@ -100,8 +118,8 @@ export function readTown(raw){
  }
  if(t.pop>50000||t.money>1e13||t.stage>goals.length||t.plots.some(b=>b.id==='road'&&(b.lv!==1||b.rot!==0)))throw Error('存档格式错误')
  if(!t.plots.some(b=>!b.x&&!b.z&&b.id==='road'))throw Error('缺少城门')
- return {version:1,plots:t.plots.map(({id,x,z,rot,lv,phase,paused,fertilize})=>({
-   id,x,z,rot,lv,...(phase!==undefined?{phase}:{}),...(paused?{paused}:{}),...(fertilize===false?{fertilize}:{})
+ return {version:2,plots:t.plots.map(({id,x,z,rot,lv,phase,paused,fertilize,compact})=>({
+   id,x,z,rot,lv,...(compact?{compact:true}:{}),...(phase!==undefined?{phase}:{}),...(paused?{paused}:{}),...(fertilize===false?{fertilize}:{})
   })),money:t.money,pop:t.pop,
   stock:Object.fromEntries(Object.keys(startTown().stock).map(k=>[k,t.stock[k]])),order:t.order,priority:t.priority,staff:{tech:staff.tech,eng:staff.eng},turn:t.turn,policy:t.policy,stage:t.stage}
 }

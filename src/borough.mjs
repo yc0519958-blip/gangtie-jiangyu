@@ -235,12 +235,61 @@ function locate(o,b){
  const [w,d]=size(b),p=point(b.x+(w-1)/2,b.z+(d-1)/2)
  o.position.set(p.x,0,p.z);o.rotation.y=b.rot*Math.PI/2
 }
-export function township(world,canopy,close){
+export function township(world,canopy,close,vehicle,footprint){
  const leaves=[canopy(1),canopy(2),canopy(3)],instances=[]
  const group=new T.Group(),lines=[],cars=[],blocks=new T.Group()
  world.add(group);group.name="Dawn Borough";group.add(blocks)
  const crowd=streetLife(group)
- const sources=[],rotors=[],fields=[]
+ const sources=[],rotors=[],fields=[],stations=[]
+ const ropeGeo=new T.CylinderGeometry(.045,.045,1,6)
+ const ropePaint=new T.MeshStandardMaterial({color:0x38322a})
+ function station(o,x,z,mode,working){
+  // Reuse the battlefield hull and turret meshes without creating combat units.
+  const slot=new T.Group()
+  slot.position.set(x,.46,z);o.add(slot)
+  const cables=[]
+  if(mode==='lift')for(const s of [-1,1]){
+   const rope=new T.Mesh(ropeGeo,ropePaint)
+   rope.position.set(x+s*1.28,6,z-1.49)
+   o.add(rope);cables.push(rope)
+  }
+  stations.push({slot,z,mode,cables,working})
+ }
+ function animateLine(t,near){
+  for(const q of stations){
+   const {slot,z,mode,cables}=q
+   slot.visible=near
+   for(const rope of cables)rope.visible=near
+   if(!near)continue
+   if(q.order!==city.order){
+    q.order=city.order
+    const {obj,axis,body}=vehicle(city.order==='heavy'?5:0,0,1)
+    if(mode==='fixture'){
+     body.visible=false
+     obj.scale.setScalar(.39)
+     obj.position.y=.14
+    }else{
+     obj.scale.setScalar(.827)
+     const shade=footprint()
+     shade.position.y=-.034
+     shade.scale.set(1.22,1.17,1)
+     obj.add(shade)
+    }
+    slot.clear();slot.add(obj);q.axis=axis
+   }
+   if(mode==='fixture')continue
+   const cycle=q.working?T.MathUtils.smoothstep(.5-.5*Math.cos(.54*t),.13,.87):0
+   if(mode==='exit')slot.position.z=z+cycle*3.55
+   else{
+    q.axis.position.y=cycle*1.81
+    const bottom=3.46+q.axis.position.y*.827
+    for(const rope of cables){
+     rope.scale.y=9.59-bottom
+     rope.position.y=(9.59+bottom)/2
+    }
+   }
+  }
+ }
  const smoke=new T.InstancedMesh(new T.IcosahedronGeometry(.5,1),new T.MeshBasicMaterial({color:0xd3c7ad,transparent:true,opacity:.114,depthWrite:false}),192)
  smoke.frustumCulled=false;smoke.count=0;group.add(smoke)
  const puff=new T.Object3D()
@@ -268,7 +317,7 @@ export function township(world,canopy,close){
   if(ghost.visible){ghost.geometry=mesh(b.id,b.id==='road'?15:['home','flat','market','hall','bakery','loom','tailor'].includes(b.id)?Math.abs(b.x+2*b.z+1)%4:0).geometry;locate(ghost,b);ghost.position.y=.38}
  }
  function rebuild(t,net,a){
-  fields.length=0;rotors.length=0;city=t;crowd.rebuild(t,net,a.reason);sources.length=0
+  stations.length=0;fields.length=0;rotors.length=0;city=t;crowd.rebuild(t,net,a.reason);sources.length=0
   for(const o of instances)o.dispose()
   instances.length=0
   blocks.clear();cars.length=0
@@ -281,7 +330,11 @@ export function township(world,canopy,close){
   for(const b of t.plots){
    let v=0
    if(b.id==='road'){
-    for(const [i,[x,z]] of [[0,-1],[1,0],[0,1],[-1,0]].entries())if(net.tiles.get(key(b.x+x,b.z+z))?.id==='road')v|=1<<i
+    for(const [i,[x,z]] of [[0,-1],[1,0],[0,1],[-1,0]].entries()){
+     const neighbor=net.tiles.get(key(b.x+x,b.z+z))
+     if(neighbor?.id==='road')v|=1<<i
+     if(neighbor&&worksIds.has(neighbor.id)&&!['school','college'].includes(neighbor.id))v|=16<<i
+    }
     if(b.z===0&&b.x===0)v|=1
    }else if(['flat','home','market','hall','bakery','tailor','loom'].includes(b.id)){
     v=(Math.abs(b.x+2*b.z+1)%4)+4*(b.lv-1)
@@ -289,6 +342,13 @@ export function township(world,canopy,close){
    if(worksIds.has(b.id))v=b.lv-1
    const o=mesh(b.id,v);locate(o,b);blocks.add(o)
    if(!worksIds.has(b.id)&&!['home','flat','hall','market','bakery','loom','tailor'].includes(b.id))o.scale.y=1+.14*(b.lv-1)
+   if(b.id==='tank'){
+    if(b.compact)o.scale.set(2/3,.74,.5)
+    const running=!a.reason.has(b)
+    station(o,-8,5.11,'exit',running)
+    station(o,8,9.89,'lift',running)
+   }
+   if(b.id==='turret')station(o,0,4.08,'fixture',false)
    if(crops[b.id])fields.push({o,b,stopped:a.reason.has(b)})
    if(b.id==='wind'){
     const blades=mesh('rotor')
@@ -296,7 +356,7 @@ export function township(world,canopy,close){
     if(!a.reason.has(b))rotors.push(blades)
    }
    if(!a.reason.has(b))for(const [x,y,z] of o.geometry.userData.plumes){
-    const origin=new T.Vector3(x,y*o.scale.y,z).applyQuaternion(o.quaternion).add(o.position)
+    const origin=new T.Vector3(x,y,z).multiply(o.scale).applyQuaternion(o.quaternion).add(o.position)
     if(worksIds.has(b.id))sources.unshift(origin)
     else sources.push(origin)
    }
@@ -324,6 +384,7 @@ export function township(world,canopy,close){
   grow(fields,t,phase,mat)
   for(const blades of rotors)blades.rotation.z=.421+t*.47
   const near=close()
+  animateLine(t,near)
   crowd.animate(t,city.pop,near)
   smoke.count=0
   if(near)sources.slice(0,24).forEach((v,i)=>{
