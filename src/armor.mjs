@@ -1,3 +1,5 @@
+import {facility,shipmentTask,trainingTask} from './guidance.mjs'
+
 // Abstract batches. A single city-wide order configures all assembly halls.
 export const models={
  armor:{id:0,name:'泰坦',type:'主战坦克',use:{engine:1,plate:2,track:2,turret:1}},
@@ -45,31 +47,16 @@ export function productionOrder(b,t){
 
 export function armorTask(t,a,catalog,last){
  const s=t.stock,model=models[t.order]
- if(s[t.order]&&s.recruit>=3&&s.ration>=10)return {dispatch:true,text:'派出'+model.name+'增援前线'}
- const relevant=s[t.order]?(s.recruit<3?['camp']:[]):supplySteps
- const find=id=>t.plots.find(b=>b.id===id)
- const plan=id=>({id,text:'建造'+catalog[id].name})
- for(const id of relevant){
-  if(!find(id)){
-   if(a.used+catalog[id].power>a.energy)return plan('power')
-   if(a.jobs+catalog[id].jobs>t.pop&&t.pop>=Math.min(a.housing,a.water))return plan(a.water<a.housing?'water':'home')
-   return plan(id)
-  }
+ const shipment=shipmentTask(t,a,catalog,t.order,model.name)
+ if(shipment)return shipment
+ const find=id=>t.plots.find(b=>b.id===id&&!a.reason.has(b))
+ for(const id of supplySteps){
+  const task=facility(t,a,catalog,id)
+  if(task)return task
  }
- if(s.ration<10&&!['cow','hen','food'].some(id=>a.count(id)))return plan('food')
- for(const id of relevant){
-  if(a.count(id))continue
-  const target=find(id),why=a.reason.get(target)||''
-  if(why.includes('电力'))return plan('power')
-  if(why.includes('工人')&&t.pop>=Math.min(a.housing,a.water))return plan(a.water<a.housing?'water':'home')
-  if(why.includes('名')){
-   const eng=why.includes('工程师'),school=eng?'college':'school'
-   if(a.count(school)&&t.staff[eng?'eng':'tech']>=a.count(school)*(eng?12:24))return plan(school)
-   return {target:find(school),text:'等待'+(eng?'工程师':'技工')+' · 查看培训'}
-  }
-  return {target,text:catalog[id].name+' · '+why}
- }
- if(s[t.order])return {target:find(s.recruit<3?'camp':'food')||find('cow')||find('hen'),text:s.ration<10?'等待军粮 · 需要 10 份':'等待兵营训练预备兵'}
+ const training=trainingTask(t,a,catalog,supplySteps,last)
+ if(training)return training
+ if(s.ration<10&&!['cow','hen','food'].some(id=>a.count(id)))return facility(t,a,catalog,'food')
  const reserved=last?.notices.get(find('tank'))
  if(t.priority==='air'&&reserved?.includes('预留'))return {target:find('engine'),text:'航空优先 · 查看发动机厂'}
  for(const [id,n] of Object.entries(model.use)){

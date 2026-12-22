@@ -1,13 +1,40 @@
-window.QA={draw:render,test(){
+window.QA={draw:render,
+ exhaust(){
+  while(mine().length&&mode==='fight'&&clock<500)fight(.04)
+  hud()
+  if(mode!=='fight'||mine().length||!$('start').hidden||$('relief').hidden||$('relief').disabled)throw Error('missing recovery action')
+  return gold
+ },
+ recover(before){
+  if(gold!==before-580||production.length!==2||$('start').hidden||!$('relief').hidden)throw Error('bad support order')
+  $('relief').click()
+  if(production.length!==2||gold!==before-580)throw Error('duplicate purchase')
+  for(let i=0;i<375;i++)fight(.04)
+  hud()
+  if(![2,6].every(id=>mine().some(u=>u.id===id&&u.order==='push')))throw Error('reinforcements not deployed')
+  return {units:mine().length,mode,clock}
+ },
+ test(){
  let tick=t=>{for(let n=0;n<Math.round(t*25)&&mode=='fight';n++)fight(.04);hud()}
  let check=(v,msg)=>{if(!v)throw Error(msg+' '+clock+' '+gold)}
- $('start').click();$('works').click();check(gold===480,'pay')
+ check(mode==='fight'&&!city.active,'launch from town')
+ $('route2').click();check(cx===forts[2].x&&!follow,'locate bridge')
+ $('follow').click();check(follow,'follow troops')
+ $('townSwitch').click();check(city.active&&$('battleNow').hidden,'live front')
+ $('freeze').click();check(city.paused,'freeze combat')
+ $('freeze').click();$('toBattle').click()
+ check(!city.active&&mode==='fight','back to fight')
+ check($('relief').hidden,'opening army already ready')
+ $('works').click();check(gold===480,'pay')
+ check(!enqueue(support)&&gold===480&&!production.length,'insufficient funds for pair')
+ check(!enqueue([5])&&gold===480,'no heavy bypass')
  tick(6);check(works,'factory')
  tick(4);check(gold===560,'ore')
  choose(2);$('train').click();check(gold===200&&production[0].at-clock===6,'training')
  check($('refine').disabled,'overspend')
  for(let j=0;j<180&&forts[1].team;j++)tick(1)
  check(!forts[1].team,'capture')
+ check($('route1').classList.contains('taken'),'route captured')
  $('refine').click();check(project?.pit===pits[1],'mine order')
  tick(6.1);check(pits[1].plant,'mine open')
  let balance=gold;tick(10);check(gold>=balance+160,'second income')

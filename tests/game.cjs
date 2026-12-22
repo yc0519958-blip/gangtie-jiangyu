@@ -16,8 +16,34 @@ async function run() {
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     await page.addInitScript(() => { window.requestAnimationFrame = () => 0 })
-    await page.goto(pathToFileURL(output).href)
+    await page.goto(pathToFileURL(output).href,{timeout:120000})
     await page.locator('#load').waitFor({state: 'hidden', timeout: 100000})
+    const snap=async name=>{
+      if(!process.env.SNAP_DIR)return
+      await page.evaluate(()=>QA.draw())
+      await page.screenshot({path:path.join(process.env.SNAP_DIR,name+'.jpg'),quality:94})
+    }
+    await snap('City')
+    await page.locator('#battleNow').click()
+    if(process.env.RECOVERY){
+      const before=await page.evaluate(()=>QA.exhaust())
+      await snap('Relief')
+      await page.locator('#relief').click()
+      const recovered=await page.evaluate(before=>QA.recover(before),before)
+      if(errors.length)throw Error(errors.join('\n'))
+      console.log('Recovery passed',recovered)
+      return
+    }
+    await snap('Front')
+    if(process.env.SNAP_DIR){
+      for(const [width,height] of [[1440,900],[1280,720]]){
+        await page.setViewportSize({width,height})
+        await page.evaluate(()=>window.dispatchEvent(new Event('resize')))
+        console.log('Battle controls',width,await page.evaluate(()=>[rail.clientHeight,rail.scrollHeight,standby.getBoundingClientRect().bottom]))
+        if(width===1280)await snap('Compact')
+      }
+      await page.setViewportSize({width:1440,height:900})
+    }
     const result = await page.evaluate(() => window.QA.test())
     if (errors.length) throw Error(errors.join('\n'))
     if (result.mode !== 'end' || result.hp > 0) throw Error('Campaign failed')

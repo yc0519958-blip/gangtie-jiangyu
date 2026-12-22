@@ -79,7 +79,7 @@ body.displaying{background:radial-gradient(ellipse at 60% 41%,#455865 0%,#23343e
 #load{background:linear-gradient(135deg,#172938,#10181e);letter-spacing:1px;color:#9db5bf}
 #load h2{color:#ffe2a2;margin:0 0 14px}
 @media(max-height:960px){#rail{padding:11px 14px}hr{margin:8px 0}#rail #small{height:14.5vh;margin:7px 0}#panels{margin:0 0 9px}#rail #start{padding:8px}#standby{margin-top:9px}#roster{gap:4px}#status,#brief{margin:5px 0}#rail #hold{font-size:12px}}
-@media(max-height:850px){#rail{padding:8px 12px}#rail #small{height:13vh}#directions{font-size:11px;line-height:1.45}#panels{margin:0 0 6px}#panels button{padding:5px}#industry{margin:4px 0}#industry button,#via button,#build{padding:4px 0}#build{margin-top:4px}.pick img{height:4.5vh;object-fit:cover}.pick span{line-height:16px;padding:1px 0}#roster{margin-top:4px}#rail #start{padding:6px}#rail hr{margin:5px 0}#standby{margin-top:5px}#rail .row button{padding:5px 0;font-size:12px}#directions,#status,#progress,#brief{line-height:1.45;margin:3px 0}#dossier{top:20px}#choices img{max-height:10.8vh}}
+@media(max-height:940px){#rail{padding:8px 12px}#rail #small{height:13vh}#directions{font-size:11px;line-height:1.45}#panels{margin:0 0 6px}#panels button{padding:5px}#industry{margin:4px 0}#industry button,#via button,#build{padding:4px 0}#build{margin-top:4px}.pick img{height:4.5vh;object-fit:cover}.pick span{line-height:16px;padding:1px 0}#roster{margin-top:4px}#rail #start{padding:6px}#rail hr{margin:5px 0}#standby{margin-top:5px}#rail .row button{padding:5px 0;font-size:12px}#directions,#status,#progress,#brief{line-height:1.45;margin:3px 0}#dossier{top:20px}#choices img{max-height:10.8vh}}
 @media(max-height:750px){#rail #small{height:11vh;margin:5px 0}#via{margin-top:5px}#via button{padding:3px 0}#rail #start{padding:5px;font-size:16px}.objective{margin:3px 0}#roster{margin-top:3px}#progress{display:none}#choices img{max-height:9.7vh}#choices{align-content:start}#directions{white-space:normal}#brief{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}}
 @media(max-width:1170px){header{gap:7px;padding:0 8px}header small{display:none}#unit{font-size:11px}footer button{font-size:12px;padding:7px 6px}#museum{--cw:200px}#dossier{left:255px}}
 @media(max-width:960px){body{--rail:232px}#rail{padding:7px}#roster{gap:3px}.pick small{font-size:10px}#industry button,#via button{font-size:10px}header button{font-size:11px;padding:7px}footer button svg{display:none}#choices{align-content:start}#museum{--cw:166px}#dossier{left:204px}#designation{font-size:23px}#detail,#stats{font-size:12px}#via{gap:2px}#rail #standby button{font-size:12px}}
@@ -261,7 +261,7 @@ body.cards #field{background:transparent}
 #jetRecipe[open]{border-top:1px solid #c4a47869;padding-bottom:5px}
 #townUI #shop.planes~#selectionInfo{font-size:12px}
 @media(max-height:780px){
- #townUI:has(#airPlan:not([hidden])) .task:not(:has(#recommended:not([hidden]))){display:none}
+ #townUI:has(#airPlan:not([hidden])) .task:not(:has(#recommended:not([hidden]),#getSupplies:not([hidden]))){display:none}
  #townUI:has(#airPlan:not([hidden])) #townHeading{padding-top:6px;margin:6px 0}
  #townUI #shop.planes~#selectionInfo{margin-top:4px;padding-top:4px;line-height:1.42}
 }
@@ -291,9 +291,35 @@ header strong{white-space:nowrap}
 #townUI #priority,#townUI #armorNext{padding:5px 0;margin-top:4px}
 #townUI #priority{font-size:12px;color:#f1e2bd}
 @media(max-height:810px){
- #townUI:has(#armorPlan:not([hidden])) .task:not(:has(#recommended:not([hidden]))){display:none}
+ #townUI:has(#armorPlan:not([hidden])) .task:not(:has(#recommended:not([hidden]),#getSupplies:not([hidden]))){display:none}
  #townUI:has(#armorPlan:not([hidden])) #townHeading{margin:4px 0;padding-top:4px}
  #armorPlan:not([hidden]){padding:5px;line-height:1.45}
  #orders img{height:37px}
 }
 @media(max-width:1080px){#views{max-width:calc(100% - 310px);flex-wrap:wrap}}
+
+#townUI #townTabs #battleNow{color:#241d10;background:linear-gradient(#ffe39d,#dfa141);font-weight:bold;border-color:#ffda8b}
+#townUI #townTabs #toBattle{color:#ffe6b7;background:#273e3c;border-color:#bf9a61}
+#frontBrief{width:max-content;max-width:100%;margin:0 auto 5px;border:1px solid #997a44;border-radius:4px;padding:6px 15px;background:#102625ef;font-size:13px;color:#ffdfa0;box-shadow:0 3px 6px #0004}
+#frontBrief.danger{background:#60261cef;border-color:#fb9367}
+#townUI #irrigate,#townUI #foodAlarm,#townUI #getSupplies{font-size:12px;padding:4px;margin:3px 0 0;color:#ffda96;border-color:#926738;background:#452f22}
+#townUI .trade small{display:block;font-size:11px;margin-top:3px}
+#townUI .trade button:disabled{opacity:.8;background:#1e302f;color:#bbbdaf}
+#rail #relief{margin-top:6px;background:linear-gradient(#ffda83,#e49d3d);border-color:#ffd48a;color:#362009;font-size:14px;font-weight:700;padding:7px 0}
+#rail #start[hidden],#rail #relief[hidden]{display:none}
+#rail:has(#relief:not([hidden])) #directions{margin:3px 0}
+@media(max-height:780px){#rail #relief{padding:4px 0}#rail:has(#relief:not([hidden])) #directions{font-size:11px}}
+#routeSteps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px}
+#rail #routeSteps button{font-size:12px;padding:5px 0;color:#c7d8df;background:#192b33;border:1px solid #465d64}
+#rail #routeSteps .current{color:#ffe8aa;border-color:#e5ad46;background:#533b21}
+#rail #routeSteps .taken{color:#a1eacb;border-color:#518975;background:#21453c}
+#rail #routeSteps button:hover{border-color:#fff0ba}
+@media(max-width:1340px){#townUI #townTabs button{padding:8px;font-size:13px}}
+@media(max-width:1060px){#townUI #townTabs button{padding:6px;font-size:12px}}
+@media(min-height:851px) and (max-height:940px){
+ #rail #small{height:15vh}
+ #rail .pick img{height:5vh}
+ #rail .row button{padding-block:6px}
+ #rail #standby{margin-top:9px}
+}
+@media(max-height:780px){#rail #routeSteps button{padding:3px 0}#frontBrief{padding:4px 10px;font-size:12px}#townUI:has(#frontBrief:not([hidden])) #townTip{display:none}}

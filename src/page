@@ -68,8 +68,9 @@ button.active{border-color:#ffc472!important;background:#62472c!important}
 <canvas id="small" width=420 height=290></canvas>
 <div class=row><small style="color:#ff836d">◆ 我方</small><small style="color:#80ccff">◆ 蓝方</small><small style="color:#ffce60">◆ 金矿</small><small id="count"></small></div>
 <hr><div class="objective"><em id="missionTitle">作战目标</em><div id="mission">攻占云谷前哨</div></div>
+<div id="routeSteps" aria-label="主线据点定位"><button id="route1">云谷</button><button id="route2">赤河关</button><button id="route3">长桥镇</button><button id="route4">天枢</button></div>
 <button id="start">立即开战　▶</button>
-<div id="via"><button id="via0" class="active">自动</button><button id="via4">雪桥</button><button id="via1">北桥</button><button id="via2">中桥</button><button id="via3">南桥</button><button id="via5">湾桥</button></div><div id="directions">你指挥红方。点上方按钮，坦克会自动出发并开火。</div>
+<div id="via"><button id="via0" class="active">自动</button><button id="via4">雪桥</button><button id="via1">北桥</button><button id="via2">中桥</button><button id="via3">南桥</button><button id="via5">湾桥</button></div><button id="relief" hidden></button><div id="directions">你指挥红方。点上方按钮，坦克会自动出发并开火。</div>
 <hr><nav id="panels"><button id="factoryTab" aria-pressed="true">基地生产</button><button id="locationsTab" aria-pressed="false">战区定位</button></nav><div id="factory"><div class=row><b>战备资金</b><span id="worth"></span></div>
 <div id="industry"><button id="ore"></button><button id="refine"></button><button id="works"></button></div><small id="progress"></small><div id="roster"></div><div id="brief"></div><div class=row><button id="train"></button><button id="inspect">查看</button></div>
 <button id="build">升级主城　<span id="cost"></span></button>

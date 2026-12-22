@@ -26,7 +26,7 @@ add('quarry','采石场',780,1,1,7,2,'产出 8 石料',{make:{stone:8}})
 add('mine','铁矿井',1050,1,1,10,3,'产出 8 铁矿',{make:{ore:8}})
 add('mill','炼钢厂',1700,2,1,12,5,'消耗 6 铁矿，产出 4 钢铁',{use:{ore:6},make:{steel:4}})
 add('food','食品厂',1100,1,1,6,2,'消耗 8 粮食，制成 6 军粮',{use:{food:8},make:{ration:6}})
-add('depot','物流仓库',800,1,1,3,1,'木材、石料、铁矿、钢铁容量各增加 400')
+add('depot','物流仓库',800,1,1,3,1,'木材、石料、铁矿、煤炭和钢铁容量各增加 400')
 add('camp','兵营',1100,1,1,8,2,'消耗 3 军粮，训练 3 名预备兵',{use:{ration:3},make:{recruit:3}})
 add('tank','战车总装厂',2200,3,2,14,4,'按装甲订单消耗整套零件，组装 1 辆坦克',{use:models.armor.use,make:{armor:1}})
 add('army','军需库',1200,1,1,6,1,'消耗 6 军粮，运往前线换取 80 战备金',{use:{ration:6},make:{fund:80}})
@@ -139,6 +139,33 @@ export function network(t){
  }
  return {tiles,roads,links}
 }
+// Search all rotations for a free, connected plot. Prefer a loading door
+// facing a road. The camera and confirmation button use the same rotation.
+export function siteFor(id,net,obstruct){
+ let best=null,score=Infinity
+ const paths=[[0,1],[1,0],[0,-1],[-1,0]]
+ for(let z=0;z<=18;z++)for(let x=-4;x<=16;x++){
+  if(net.tiles.has(key(x,z)))continue
+  for(let rot=0;rot<4;rot++){
+   const candidate={id,x,z,rot,lv:1}
+   let free=true,side=false,front=0
+   each(candidate,(i,j)=>{
+    if(!free||!inside(i,j)||net.tiles.has(key(i,j))){free=false;return}
+    for(const [k,[dx,dz]] of paths.entries()){
+     if(!net.roads.has(net.tiles.get(key(i+dx,j+dz))))continue
+     side=true
+     if(k===rot)front++
+    }
+   })
+   if(!free||!side)continue
+   const value=Math.hypot(x-3,z-6)+(front?0:22)-front*.35
+   if(value>=score)continue
+   each(candidate,(i,j)=>{if(obstruct(point(i,j)))free=false})
+   if(free){best=candidate;score=value}
+  }
+ }
+ return best
+}
 export function bill(b){
  const c=catalog[b.id]
  if(b.id==='road')return {money:c.cost}
@@ -146,7 +173,7 @@ export function bill(b){
  return {money:c.cost*factor,wood:Math.ceil(c.cost/140)*factor,stone:Math.floor(c.cost/150)*factor}
 }
 export function afford(t,cost){
- for(const [k,v] of Object.entries(cost))if((k==='money'?t.money:t.stock[k])<v)return (goods[k]||'资金')+'不足，可在物资栏采购'
+ for(const [k,v] of Object.entries(cost))if((k==='money'?t.money:t.stock[k])<v)return k==='money'?'资金不足，还差 '+(v-t.money):goods[k]+'还差 '+(v-t.stock[k])+'，可在物资栏采购'
  return ''
 }
 export function pay(t,cost){
@@ -266,6 +293,11 @@ export function cycle(t,net){
    const missing=Object.keys(c.use||{}).find(k=>s[k]<c.use[k])
    if(missing){notices.set(b,'缺少'+goods[missing]);break}
    if(c.make&&Object.keys(c.make).some(k=>s[k]+c.make[k]>a.limits[k])){notices.set(b,'仓储已满，暂停生产');break}
+   // Once a vehicle is waiting, keep the last shipment's provisions
+   // out of optional exports and extra recruitment.
+   if((b.id==='army'||b.id==='camp'&&s.recruit>=3)&&(s.jet||s.armor||s.heavy)&&s.ration-c.use.ration<10){
+    notices.set(b,'军粮预留给增援');break
+   }
    // A jet needs a pair. With one engine per cycle, sorting alone lets
    // the smaller order consume every single engine before a pair can form.
    if(b.id==='tank'&&t.priority==='air'&&a.count('air')&&s.jet<a.limits.jet&&
@@ -288,7 +320,7 @@ export const goals=[
 export function progress(t,a){
  while(t.stage<goals.length){
   const [id,n]=goals[t.stage]
-  if(id==='tank'?!(t.stock.armor||t.stock.heavy):a.count(id)<n)break
+  if(id==='tank'?!(t.stock.armor||t.stock.heavy):t.plots.filter(b=>b.id===id&&!a.reason.has(b)).length<n)break
   t.money+=500;t.stage++
  }
 }

@@ -1,37 +1,27 @@
 import {goods,catalog} from './town.mjs'
 import {skills,training,crops,professions,phaseOf,seasons,farmYield} from './economy.mjs'
 
+import {facility,shipmentTask,trainingTask} from './guidance.mjs'
+
 export const flightLine=['school','college','frame','engine','dial','air']
 const steps=['wood','wind','bakery','school','college','mine','mill','flax','loom','food','frame','engine','dial','air','camp']
-export function flightTask(t,a){
- const exists=id=>t.plots.some(b=>b.id===id)
- const find=id=>t.plots.find(b=>b.id===id)
+export function flightTask(t,a,last){
  const stock=t.stock
- if(stock.jet&&stock.ration>=10&&stock.recruit>=3)return {text:'派出隼影增援前线',dispatch:true}
+ const shipment=shipmentTask(t,a,catalog,'jet','隼影')
+ if(shipment)return shipment
+ const find=id=>t.plots.find(b=>b.id===id&&!a.reason.has(b))
  for(const id of steps){
-  if(!exists(id)){
-   if(a.used+catalog[id].power>a.energy)return {id:'power',text:'电力不足 · 增建热电厂'}
-   if(a.jobs+catalog[id].jobs>t.pop&&t.pop>=Math.min(a.water,a.housing)){
-    const water=a.water<a.housing
-    return {id:water?'water':'home',text:water?'补足居民供水':'增建住宅招工'}
-   }
-   return {id,text:'建造'+catalog[id].name}
-  }
+  const task=facility(t,a,catalog,id)
+  if(task)return task
  }
- const blocked=steps.map(find).find(b=>a.reason.has(b))
- if(blocked&&skills[blocked.id]&&a.reason.get(blocked).includes('名')){
-  const job=a.reason.get(blocked).includes('技工')?'tech':'eng',school=job==='tech'?'school':'college'
-  if(t.staff[job]>=a.count(school)*training[school].cap)return {id:school,text:'培训满额 · 增建'+catalog[school].name}
-  return {target:find(school),text:'等待'+professions[job]+' · 查看培训'}
+ const blocked=trainingTask(t,a,catalog,steps,last)
+ if(blocked)return blocked
+ for(const id of ['frame','engine','dial','air']){
+  if(id!=='air'&&stock[id]>=catalog.air.use[id])continue
+  const lack=Object.entries(catalog[id].use).find(([k,n])=>stock[k]<n)
+  if(lack)return {target:find(id),text:catalog[id].name+'等候'+goods[lack[0]]}
  }
- if(blocked)return {target:blocked,text:'查看'+catalog[blocked.id].name+'停工原因'}
- if(!stock.jet){
-  for(const id of ['frame','engine','dial','air']){
-   const lack=Object.entries(catalog[id].use).find(([k,n])=>stock[k]<n)
-   if(lack)return {target:find(id),text:catalog[id].name+'等候'+goods[lack[0]]}
-  }
- }
- return {target:find('air'),text:stock.jet?'等待预备兵和军粮':'前往机场查看组装'}
+ return {target:find('air'),text:'前往机场查看组装'}
 }
 
 export function flightReport(t,a,last){

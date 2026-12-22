@@ -1741,6 +1741,24 @@ c.fillStyle="#061e2e8a";c.fillRect(0,0,420,290)
  for(let [a,b] of [[0,0],[W,0],[W,H],[0,H]]){let p=unproject(a,b);c.lineTo(x(p.x),y(p.z))}c.closePath();c.stroke()
 }
 const reserve={0:'armor',1:'jet',5:'heavy'}
+const support=[2,6],supportCost=support.reduce((sum,id)=>sum+roster[id].cost,0)
+// Only locally trained units use battle funds. Validate the complete order
+// before charging so the HUD and the production queue cannot disagree.
+function enqueue(ids){
+ const total=ids.reduce((sum,id)=>sum+roster[id].cost,0)
+ if(mode!=='fight'||ids.some(id=>reserve[id])||gold<total||production.length+ids.length>5||mine().length+production.length+ids.length>20)return false
+ gold-=total
+ for(const id of ids)production.push({id,at:Math.max(clock,production.at(-1)?.at||0)+Math.ceil(roster[id].time*(works?.65:1))})
+ say('开始生产'+ids.map(i=>roster[i].name).join('、')+' · 出厂后自动前往前线')
+ hud()
+ return true
+}
+$('relief').onclick=()=>{
+ if(production.length||mine().length>4)return
+ if(enqueue(support)&&!mine().length){
+  front();cx=forts[0].x+124;cz=forts[0].z;camera()
+ }
+}
 function hud(){
  let n=mine().length
  $('time').textContent=[Math.floor(clock/60),Math.floor(clock%60)].map(a=>String(a).padStart(2,'0')).join(':')
@@ -1750,23 +1768,50 @@ function hud(){
  $('worth').textContent=Math.floor(gold)+' 资金';industryHUD()
  $('status').innerHTML='主城 Lv.'+lvl+'　耐久 '+Math.ceil(Math.max(0,forts[0].hp/forts[0].max)*100)+'%<br>'+(production.length?'生产队列 '+production.length+'　'+roster[production[0].id].name+' '+Math.ceil(production[0].at-clock)+' 秒':'矿车每趟 +'+income()+'　占点奖励 180')
  $('cost').textContent=lvl>=3?'已达最高等级':(200+200*lvl)+' 资金'
+ const full=n+production.length>=20,paused=mode==='paused'||mode==='end'
+ $('hold').disabled=mode!=='fight'||!selection.size
+ $('missionTitle').textContent='主线 '+next+' / 4'
+ for(let i=1;i<=4;i++){
+  const node=$('route'+i)
+  node.classList.toggle('taken',!forts[i].team)
+  node.classList.toggle('current',i===next&&!!forts[i].team)
+ }
  if(reserve[chosen]&&city){
-  const ready=city.canDeploy(reserve[chosen])
-  $('train').textContent=ready?'调遣'+roster[chosen].name+' · 1 '+(chosen===1?'架':'辆'):'前往家园'+(chosen===1?'造飞机':'造坦克')
-  $('brief').textContent=chosen===1?'隼影需要机体、发动机、仪表组与军粮':'家园总装 · 派遣需 3 名预备兵和 10 军粮'
-  $('train').disabled=mode==='paused'||mode==='end'||ready&&n+production.length>=20
- }else $('train').disabled=gold<roster[chosen].cost||n+production.length>=20||production.length>=5||mode!='fight'
+  const gap=city.gap(reserve[chosen])
+  const ready=!gap
+  $('train').textContent=full?'前线编制已满':ready?'调遣'+roster[chosen].name+' · 1 '+(chosen===1?'架':'辆'):gap.includes('装备')?'前往家园'+(chosen===1?'造飞机':'造坦克'):'查看军团补给'
+  $('brief').textContent=full?'在役 '+n+' · 排队 '+production.length+' / 编制 20':gap||'增援消耗 3 名预备兵和 10 军粮'
+  $('train').disabled=paused||full
+ }else{
+  const u=roster[chosen],time=Math.ceil(u.time*(works?.65:1))
+  $('train').disabled=gold<u.cost||full||production.length>=5||mode!=='fight'
+  $('train').textContent=full?'前线编制已满':production.length>=5?'生产队列已满':gold<u.cost?'还缺 '+(u.cost-Math.floor(gold))+' 资金':'生产'+u.name+'　'+u.cost+' / '+time+'秒'
+ }
  $('build').disabled=lvl>=3||gold<200+200*lvl||mode!='fight'
- $('repair').disabled=gold<120||clock<cd||mode!='fight'
- $('repair').textContent=cd>clock?'维修 '+Math.ceil(cd-clock)+'s':'维修 120'
+ const damaged=forts[0].hp<forts[0].max||mine().some(u=>u.hp<u.max)
+ $('repair').disabled=gold<120||clock<cd||mode!='fight'||!damaged
+ $('repair').textContent=!damaged?'耐久已满':cd>clock?'维修 '+Math.ceil(cd-clock)+'s':'维修 120'
  $('pause').disabled=mode=='ready'||mode=='end'
  $('pause').textContent=mode=='paused'?'继续':'暂停'
- $('start').textContent=mode=='ready'?'立即开战  ▶':mode=='paused'?'继续作战  ▶':'全军突击  ▶'
- $('directions').textContent=mode=='ready'?'开战后自动采矿和进攻，右键指定目标。':mode=='paused'?'已暂停。可拖动地图、拉近查看模型。':'占领据点后可增建采矿场。点击「矿车」查看矿车运输。'
+ const shortage=mode==='fight'&&n<=4&&!production.length
+ $('relief').hidden=!shortage
+ $('relief').disabled=gold<supportCost
+ $('relief').textContent='增援 雷鸮＋天网 · '+supportCost
+ $('attack').disabled=mode==='fight'&&!n
+ $('start').hidden=shortage&&!n
+ $('start').disabled=mode==='fight'&&!n
+ $('start').textContent=mode==='fight'&&!n&&production.length?roster[production[0].id].name+' '+Math.ceil(production[0].at-clock)+' 秒后出厂':mode=='ready'?'立即开战  ▶':mode=='paused'?'继续作战  ▶':'全军突击  ▶'
+ $('directions').textContent=shortage?(gold<supportCost?'战备金不足，可单独生产或从家园增援。':'前线剩 '+n+' 个单位，增援后自动出发。'):mode=='ready'?'开战后自动采矿和进攻，右键指定目标。':mode=='paused'?'已暂停。可拖动地图、拉近查看模型。':'左键选兵，右键移动或集火。点击主线地名定位。'
 }
 function createTown(){
  city=homeland({thumbs,vehicle,footprint,world,gpu,canopy,close:()=>scale<330&&Math.abs(cx+3696)<550&&Math.abs(cz-1296)<550,reset:resetCamera,notify:say,refresh:()=>dirty=true,
-  conflict:()=>({paused:mode==='paused',started:mode!=='ready',units:mine().length}),
+  launch:begin,
+  conflict:()=>{
+   const ours=mine(),h=forts[0]
+   return {paused:mode==='paused',started:mode!=='ready',units:ours.length,queue:production.length,
+    full:ours.length+production.length>=20,damaged:h.hp<h.max||ours.some(u=>u.hp<u.max),
+    target:forts[next].name,hp:Math.max(0,Math.ceil(100*h.hp/h.max))}
+  },
   field:()=>mode==='fight'?front():$('home').click(),
   obstruct:p=>units.some(u=>!u.air&&dist(u,p)<15),
   remap:()=>{mapGrid();for(let u of units)u.path=null},
@@ -1802,7 +1847,7 @@ function front(){
 function command(p){
  if(mode=='ready'){say('请先点击右侧「立即开战」');return}
  if(mode!='fight')return
- if(!selection.size)selection=new Set(mine())
+ if(!selection.size)return say('请先左键选兵，或点击「全选部队」')
  let target=p.hit||[...units,...forts].filter(u=>u.team&&!u.air).find(u=>dist(p,u)<u.r+5)
  let j=0
  for(let u of selection){
@@ -1815,15 +1860,24 @@ function command(p){
  say(target?'集中攻击 '+(target.name||target.stats.name):'移动至标记处，到达后防守');tone(265)
 }
 $('start').onclick=$('attack').onclick=()=>mode=='paused'?$('pause').click():begin()
+for(let i=1;i<=4;i++)$('route'+i).onclick=()=>{
+ const b=forts[i]
+ resetCamera(b.x,b.z,b.big?295:189,.21,.88)
+ say(b.name+' · '+(b.team?'敌方控制':'我方控制')+' · 耐久 '+Math.ceil(100*b.hp/b.max)+'%')
+}
 $('follow').onclick=front
 $('select').onclick=()=>{selection=new Set(mine());dirty=true;hud()}
 $('in').onclick=()=>zoom(.77);$('out').onclick=()=>zoom(1.3)
 $('pause').onclick=()=>{mode=mode=='paused'?'fight':'paused';hud();say(mode=='paused'?'已暂停':'继续作战')}
 $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'音效关':'音效开';tone(300)}
-$('reset').onclick=()=>{if(mode=='ready'||confirm('重新开始赤河会战？'))location.reload()}
+$('reset').onclick=()=>{if(confirm('重开会保留家园，但本局已派部队和战备金不会退回。确定重开？'))location.reload()}
 $('replay').onclick=()=>location.reload()
 $('hold').onclick=()=>{for(let u of selection){u.order='hold';u.goal=null}commandMarker.visible=false;say('所选战车原地防守')}
-$('train').onclick=()=>{if(reserve[chosen])return city.deploy(reserve[chosen]);let u=roster[chosen];gold-=u.cost;production.push({id:chosen,at:Math.max(clock,production.at(-1)?.at||0)+Math.ceil(u.time*(works?.65:1))});say('开始生产'+u.name);hud()}
+$('train').onclick=()=>{
+ if(mode==='paused'||mode==='end'||mine().length+production.length>=20)return
+ if(reserve[chosen]){city.deploy(reserve[chosen]);hud();return}
+ enqueue([chosen])
+}
 $('book').onclick=()=>show(chosen)
 $('repair').onclick=()=>{let a=mine().filter(u=>u.hp<u.max)
  if(!a.length&&forts[0].hp>=forts[0].max)return say('战车和主城耐久已满')
@@ -1942,7 +1996,8 @@ cv.onpointerup=e=>{
  if(d.button==0){
  let hit=hovered&&!hovered.team?hovered:mine().find(u=>!u.air&&dist(p,u)<8)
  if(hit){if(!e.shiftKey)selection.clear();selection.add(hit);hud();choose(hit.id);say('选中'+hit.stats.name+'　·　右键指定目标');return}
- if(overview){resetCamera(clamp(p.x,-4900,4900),clamp(p.z,-2940,2940),140,.24,.87);return}
+ if(p.hit||forts.some(b=>b.team&&dist(b,p)<b.r+5))return say('右键点击蓝方目标可集中攻击')
+ selection.clear();hud();return
  }
  command(p)
 }
@@ -2035,7 +2090,7 @@ let chosen=5
 function choose(i){
  chosen=i
  roster.forEach((u,k)=>$('p'+k).classList.toggle('active',i==k))
- let u=roster[i];$('brief').textContent=u.role+' · '+u.desc;$('train').textContent='生产'+u.name+'　'+u.cost+' / '+Math.ceil(u.time*(works?.65:1))+'秒'
+ let u=roster[i];$('brief').textContent=u.role+' · '+u.desc
  hud()
 }
 function show(i){
