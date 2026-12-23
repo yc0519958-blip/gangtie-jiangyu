@@ -95,6 +95,29 @@ body.cards #field{background:transparent}
 @media(max-height:850px){#locations .label{margin:5px 0}#zones button,#jumps button{padding:5px 0}#jumps,#zones{gap:4px;margin:6px 0}#guide{padding:5px 0;margin:5px 0;line-height:1.6}}
 @media(max-height:750px){#progress:not(:empty){display:block;font-size:11px}#rail #gallery{font-size:11px;line-height:1.2}#rail #gallery svg{height:16px}}
 
+/* Field logistics */
+#logistics{background:#23443f;color:#b9f5db;border-color:#54877e}
+#rail #routeSteps .relay{box-shadow:inset 0 -3px #75d9ac}
+#siege{position:absolute;top:71px;left:16px;z-index:2;border:1px solid #d37150;border-left:4px solid #ff8358;background:#2a1e1bee;box-shadow:0 3px 12px #0006;padding:4px;border-radius:4px}
+#siege button{padding:7px 10px;font-size:13px;font-weight:700}
+#alarm{border:none;background:none;color:#ffc7ae;box-shadow:none}
+#defend{background:#efbf77;color:#29180b;border-color:#efbf77}
+.building #siege,.displaying #siege{display:none}
+#siege:not([hidden])~#notice{top:126px}
+#townUI #transfer{margin:10px 0;padding:9px;background:#1c3735;border:1px solid #4b7569;border-radius:3px}
+#transfer>div{display:flex;align-items:center;justify-content:space-between;color:#a5ead0}
+#townUI #transfer #rally{font-size:12px;padding:4px 9px;width:auto}
+#townUI #shop #reserves{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+#townUI #shop #reserves div{font-size:12px;white-space:nowrap}
+#townUI #shop #reserves div:last-child{grid-column:1/-1}
+#townUI #shop .pane:has(#transfer) p{margin:6px 0;font-size:12px;line-height:1.5}
+#townUI #shop .pane:has(#transfer) .trade{margin:6px 0}
+#rail #routeSteps button.danger{background:#5f271e;color:#ffdacf;border-color:#f48460}
+#townUI #transfer small{display:block;color:#d6dfd7;margin-top:5px;line-height:1.45}
+@media(max-width:1260px){header small{display:none}header{gap:6px}}
+@media(max-width:1060px){header #unit,header #book{display:none}}
+@media(max-width:840px){header strong{display:none}}
+
 /* Settlement view */
 #townUI #recommended{margin-top:7px;color:#15232e;background:#ffd482;font-weight:bold}
 #townUI #recommended:hover{color:#102127}

@@ -117,11 +117,12 @@ export function readTown(raw){
   if(b.fertilize!==undefined&&(!crops[b.id]||typeof b.fertilize!=='boolean'))throw Error('施肥记录异常')
   each(b,(x,z)=>{if(!inside(x,z)||used.has(key(x,z)))throw Error('地块记录异常');used.add(key(x,z))})
  }
+ if(t.homeRally!==undefined&&typeof t.homeRally!=='boolean')throw Error('集结点异常')
  if(t.pop>50000||t.money>1e13||t.stage>goals.length||t.plots.some(b=>b.id==='road'&&(b.lv!==1||b.rot!==0)))throw Error('存档格式错误')
  if(!t.plots.some(b=>!b.x&&!b.z&&b.id==='road'))throw Error('缺少城门')
  return {version:2,plots:t.plots.map(({id,x,z,rot,lv,phase,pending,paused,fertilize,compact})=>({
    id,x,z,rot,lv,...(compact?{compact:true}:{}),...(phase!==undefined?{phase}:{}),...(pending?{pending}:{}),...(paused?{paused}:{}),...(fertilize===false?{fertilize}:{})
-  })),money:t.money,pop:t.pop,
+  })),money:t.money,pop:t.pop,...(t.homeRally?{homeRally:true}:{}),
   stock:Object.fromEntries(Object.keys(startTown().stock).map(k=>[k,t.stock[k]])),order:t.order,priority:t.priority,staff:{tech:staff.tech,eng:staff.eng},turn:t.turn,policy:t.policy,stage:t.stage}
 }
 const dirs=[[0,-1],[1,0],[0,1],[-1,0]]

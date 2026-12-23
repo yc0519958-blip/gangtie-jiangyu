@@ -1,6 +1,31 @@
 window.QA={draw:render,
  saved:()=>JSON.parse(localStorage.getItem('ironfront.homeland.1')),
  checkpoint,paused:()=>city.paused,
+ outpost(){
+  while(forts[1].team&&mode==='fight'&&clock<180)fight(.04)
+  if(relay()!==forts[1])throw Error('first fort not linked')
+  const b=forts[1];b.hp-=105
+  spawn(1,b.x+37,b.z,'push',null,5)
+  selection=new Set([mine()[0]])
+  hud();city.save()
+  if(threat!==b)throw Error('missing siege warning')
+  return {clock,units:mine().length,location:b.name}
+ },
+ arrived(i){
+  const u=units.at(-1)
+  if(u.team||u.id!==0||dist(u,forts[i])>160||blocked(u.x,u.z)||!costs[cell(u.x,u.z)])throw Error('bad deployment at '+i)
+ },
+ cutOff(){
+  capture(forts[2],0)
+  if(relay()!==forts[2])throw Error('no second station')
+  capture(forts[1],1)
+  if(relay()!==forts[0])throw Error('disconnected supply road')
+  hud()
+  if(threat!==forts[2]||$('siege').hidden)throw Error('second garrison should trigger alert, got '+threat?.name)
+  capture(forts[2],1)
+  hud()
+  if(threat||!$('siege').hidden)throw Error('stale alert '+threat?.name)
+ },
  advance(){
   const step=()=>{fight(.04);city.tick(.04)}
   $('works').click()

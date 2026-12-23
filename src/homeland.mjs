@@ -83,10 +83,11 @@ const storeHTML=`<div class="pane">
  <small id="polDesc"></small></div>`
 const civicHTML='<div class="supply" id="goodsDetail"></div>'
 const armyHTML=`<div class="pane"><div id="reserves"></div>
- <p>每批援军消耗 3 名预备兵、10 军粮与 1 台装备。战场最多容纳 20 个单位。</p>
+ <div id="transfer"><div><b id="rallyName"></b><button id="rally"></button></div><small id="supplyNote"></small></div>
+ <p>每队消耗 1 台装备、3 名预备兵和 10 军粮。</p>
  <div class="trade"><button id="sendArmor">增援泰坦</button><button id="sendHeavy">增援破晓</button><button id="sendJet">增援隼影</button></div>
  <div class="trade"><button id="sendFund">拨付战备金</button><button id="sendKit">全军维修</button></div>
- <p>点底部「立即开战」自动进攻。返回家园后战斗继续。家园与战局一起保存，重新打开后战斗暂停，点「继续战役」出发。</p>
+ <p>维修包可恢复全军和我方据点耐久。返回家园后战斗继续，点顶部「暂停」可同时暂停经营和战斗。</p>
  <button id="attackNow" class="accent">查看前线 ›</button></div>`
 
 export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,refresh,notify,conflict,launch,checkpoint,checkBattle,restoreBattle,dispatch,obstruct,remap,field}){
@@ -206,8 +207,23 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
    }
    for(let j=0;j<3;j++)$('pol'+j).onclick=()=>{town.policy=j;save();draw()}
   }else if(i===5){
-   for(const [id,k] of [['sendArmor','armor'],['sendHeavy','heavy'],['sendJet','jet'],['sendFund','fund'],['sendKit','kit']])$(id).onclick=()=>ship(k)
+   for(const [id,k] of [['sendArmor','armor'],['sendHeavy','heavy'],['sendJet','jet'],['sendFund','fund']])$(id).onclick=()=>ship(k)
+   $('sendKit').onclick=()=>{
+    if(town.stock.kit)return ship('kit')
+    const station=town.plots.find(b=>b.id==='repair'&&!a.reason.has(b))||town.plots.find(b=>b.id==='repair')
+    if(station)return showPlot(station)
+    recommend('repair')
+   }
    $('attackNow').onclick=exit
+   $('rally').onclick=()=>{
+    if(!a.count('army')){
+     const depot=town.plots.find(b=>b.id==='army')
+     return depot?showPlot(depot):recommend('army')
+    }
+    if(town.homeRally)delete town.homeRally
+    else town.homeRally=true
+    save();draw();notify('家园增援将在'+conflict().rally+'集结')
+   }
   }else for(const c of items)$('lot-'+c.id).onclick=e=>{
    if(i!==7&&i!==8)return selectTool(c.id)
    const existing=town.plots.find(b=>b.id===c.id)
@@ -226,7 +242,8 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
     if(error)return notify(error)
     if(unit){s.recruit-=3;s.ration-=10}
     s[k]-=k==='fund'?s[k]:1;save();draw();refresh()
-    notify(names[k]+(conflict().started?'已送达战区':'已就位 · 点击「立即开战」出发'))
+    notify(unit?names[k]+'已在'+conflict().rally+'集结'+(conflict().started?'':' · 点「立即开战」出发'):
+     k==='kit'?'已维修我方部队和据点':'已拨付战备金')
  }
  function test(b){
   let error=''
@@ -376,7 +393,12 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
    $('polDesc').textContent=['均衡发展 · 每期新增 6 人','民生优先 · 每期新增 9 人，税收 +30%','战时动员 · 军工平均产能 +50%，税收 −20%，每期新增 3 人'][town.policy]
   }
   if(tab===5&&$('reserves')){
-   $('reserves').innerHTML=rows(['armor','heavy','jet','kit','fund','ration','recruit'])+'<div>在役 '+front.units+' · 排队 '+front.queue+'<b>编制 '+(front.units+front.queue)+' / 20</b></div>'
+   const depot=town.plots.find(b=>b.id==='army'),active=a.count('army')
+   $('rallyName').textContent='集结 · '+front.rally
+   $('rally').textContent=active?(town.homeRally?'前线集结':'改回主城'):depot?'查看军需库':'建军需库'
+   $('supplyNote').textContent=active?(town.homeRally?'当前固定在主城集结。':'沿主线连续占领可向前派兵。中途失守时集结点自动后撤。'):
+    depot?'军需库'+a.reason.get(depot)+'，恢复运营可前线派兵。':'军需库投产后，援军可直达连续占领的主线据点。'
+   $('reserves').innerHTML=rows(['armor','heavy','jet','kit','ration','recruit','fund'])+'<div>在役 '+front.units+' · 排队 '+front.queue+'<b>编制 '+(front.units+front.queue)+' / 20</b></div>'
    for(const [id,k] of [['sendArmor','armor'],['sendHeavy','heavy'],['sendJet','jet']]){
     const gap=front.full?'编制已满':shortage(s,k)
     $(id).disabled=!!gap
@@ -384,8 +406,8 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
     $(id).innerHTML=names[k]+'<small>'+(gap||'立即增援')+'</small>'
    }
    $('sendFund').disabled=!s.fund
-   $('sendKit').disabled=!s.kit||!front.damaged
-   $('sendKit').textContent=front.damaged?'全军维修':'耐久已满'
+   $('sendKit').disabled=!front.damaged
+   $('sendKit').textContent=front.damaged?(s.kit?'维修全军与据点':town.plots.some(b=>b.id==='repair')?'查看维修站 ›':'建维修站 ›'):'耐久已满'
   }
   if(tab===7){
    const task=flightTask(town,a,last)
@@ -437,9 +459,9 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
   $('toBattle').textContent=front.started?(stopped?'继续战役 ▶':'返回战场 ›'):'查看战区'
   $('toBattle').classList.toggle('accent',front.started&&stopped)
   $('frontBrief').hidden=!!tool&&!front.started
-  $('frontBrief').classList.toggle('danger',front.hp<=40)
+  $('frontBrief').classList.toggle('danger',!!front.alarm||front.hp<=40)
   $('frontBrief').textContent=front.started?
-   (stopped?'战斗已暂停 · '+front.time:front.units?'进攻目标 · '+front.target:'前线无部队 · 请增援')+'　｜　主城 '+front.hp+'%　部队 '+front.units+' / 20':
+   (stopped?'已暂停 · '+front.time+(front.alarm?'　'+front.alarm:''):front.alarm?front.alarm:front.units?'进攻目标 · '+front.target:'前线无部队 · 请增援')+'　｜　主城 '+front.hp+'%　部队 '+front.units+' / 20':
    front.units+' 个单位已就位　｜　立即开战，自动进攻'+front.target
  }
  function focusFactory(b){
@@ -619,6 +641,11 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
   if(visible||conflict().started){art.animate(seconds,elapsed/10);refresh()}
  }
  return {enter,exit,save,loadBattle,discardBattle,tick,draw,place,move,rotate,cancel,
+  get forward(){return !!a.count('army')&&!town.homeRally},
+  army(paused){
+   stopped=paused;$('freeze').textContent=paused?'继续':'暂停'
+   enter();list(5);$('townPanel').scrollTop=0
+  },
   gap(k){return shortage(town.stock,k)},
   canDeploy(k){return !this.gap(k)},
   deploy(k){

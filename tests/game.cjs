@@ -17,6 +17,11 @@ async function run() {
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     await page.addInitScript(() => { window.requestAnimationFrame = () => 0 })
+    if(process.env.RELAY_TEST){
+      const town=JSON.parse(fs.readFileSync(path.join(__dirname,'../docs/Industrial.json')))
+      town.stock.kit=2
+      await page.addInitScript(t=>localStorage.setItem('ironfront.homeland.1',JSON.stringify(t)),town)
+    }
     await page.goto(pathToFileURL(output).href,{timeout:120000})
     await page.locator('#load').waitFor({state: 'hidden', timeout: 100000})
     const snap=async name=>{
@@ -26,6 +31,43 @@ async function run() {
     }
     await snap('City')
     await page.locator('#battleNow').click()
+    if(process.env.RELAY_TEST){
+      const front=await page.evaluate(()=>QA.outpost())
+      await page.locator('#alarm').click()
+      await snap('Defense')
+      await page.locator('#defend').click()
+      await page.locator('#pause').click()
+      await page.locator('#logistics').click()
+      assert.equal(await page.evaluate(()=>QA.paused()),true)
+      assert.match(await page.locator('#rallyName').innerText(),/云谷/)
+      if(process.env.SNAP_DIR){
+        await page.locator('#saveCity').click()
+        fs.writeFileSync(path.join(process.env.SNAP_DIR,'Relay.json'),JSON.stringify(await page.evaluate(()=>QA.saved())))
+      }
+      await snap('Supplies')
+      const before=await page.evaluate(()=>QA.saved().stock)
+      await page.locator('#sendKit').click()
+      await page.locator('#sendArmor').click()
+      const saved=await page.evaluate(()=>QA.saved())
+      assert.equal(saved.stock.armor,before.armor-1)
+      assert.equal(saved.stock.kit,before.kit-1)
+      assert.equal(saved.stock.ration,before.ration-10)
+      assert.equal(saved.stock.recruit,before.recruit-3)
+      assert.equal(saved.battle.forts[1].hp,480)
+      assert.equal(saved.battle.units.filter(u=>u.team===0&&u.order==='move').length,1)
+      await page.evaluate(()=>QA.arrived(1))
+      await page.locator('#rally').click()
+      assert.match(await page.locator('#rallyName').innerText(),/曙光/)
+      await page.locator('#sendArmor').click()
+      await page.evaluate(()=>QA.arrived(0))
+      assert.equal(await page.evaluate(()=>QA.saved().homeRally),true)
+      await page.locator('#rally').click()
+      await page.locator('#toBattle').click()
+      await page.evaluate(()=>QA.cutOff())
+      assert.deepEqual(errors,[])
+      console.log('Relay, fallback, defense and kit passed',front)
+      return
+    }
     if(process.env.RESUME_TEST){
       const data=await page.evaluate(()=>QA.advance())
       const download=page.waitForEvent('download')

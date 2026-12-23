@@ -1,3 +1,4 @@
+import {supplyBase,findLanding,besieged} from './logistics.mjs'
 import {snapshotBattle,validateBattle} from './campaign.mjs'
 import {homeland} from './homeland.mjs'
 import {dressField,villageFittings,approachTracks} from './fieldwork.mjs'
@@ -1512,7 +1513,8 @@ function explode(x,z,n,heal=false,height=2){
 function capture(b,t){
  if(b.big){finish(!t);return}
  b.team=t;b.hp=b.max;b.obj.material=material(t,2)
- say((t?'蓝方夺回':'我方占领')+b.name+(t?'':'　资金 +180'))
+ next=[1,2,3,4].find(i=>forts[i].team)||4
+ say((t?'蓝方夺回':'我方占领')+b.name+(t?'':'　资金 +180')+(city?.forward&&b.i<=3?'　增援点 · '+relay().name:''))
  if(!t)gold+=180
  for(let u of units)if(u.goal===b){u.goal=null;u.order='push'}
 }
@@ -1528,7 +1530,6 @@ function reach(u,b){
 }
 function fight(dt){
  clock+=dt;industryTick(dt)
- next=[1,2,3,4].find(i=>forts[i].team)||4
  if(production.length&&clock>=production[0].at){
  let {id}=production.shift(),b=forts[0]
  spawn(0,b.x+124,b.z+Math.sin(clock)*9,'push',null,id);say(roster[id].name+'已出厂，正在前往前线')
@@ -1760,7 +1761,64 @@ $('relief').onclick=()=>{
   front();cx=forts[0].x+124;cz=forts[0].z;camera()
  }
 }
+function relay(){
+ return supplyBase(forts,city?.forward)
+}
+function damagedAllies(){
+ return [...forts,...units].filter(b=>!b.team&&b.hp>0&&b.hp<b.max)
+}
+function alarmText(b){
+ return b?b.name+'受袭 · '+Math.ceil(100*b.hp/b.max)+'%':''
+}
+let threat=null
+function logisticsHUD(){
+ threat=mode==='fight'||mode==='paused'?besieged(forts,units,reach):null
+ $('siege').hidden=!threat
+ if(threat){
+  $('alarm').textContent=alarmText(threat)+'　定位 ›'
+  $('defend').disabled=mode!=='fight'||!selection.size
+  $('defend').textContent=selection.size?'回防 '+selection.size+' 个单位':'请先选兵'
+ }
+ const b=relay()
+ $('logistics').disabled=mode==='end'
+ $('logistics').textContent=b.big?'军团增援':'增援 · '+b.name
+ $('logistics').title='调遣家园库存到'+b.name+'，或维修部队和据点'
+ for(let i=1;i<=4;i++){
+  const node=$('route'+i)
+  node.classList.toggle('relay',b.i===i)
+  node.classList.toggle('danger',threat?.i===i)
+  node.title=forts[i].name+(b.i===i?' · 军团集结点':'')+(threat?.i===i?' · 正在受袭':'')+' · 点击定位'
+ }
+}
+$('logistics').onclick=()=>{
+ if(mode==='end')return
+ const paused=mode==='paused'
+ if(paused)mode='fight'
+ city.army(paused)
+ hud()
+}
+function locateThreat(reinforce){
+ const b=threat
+ if(!b||b.team||!besieged([b],units,reach))return hud()
+ resetCamera(b.x,b.z,b.big?285:178,.22,.88)
+ if(!reinforce||!selection.size||mode!=='fight')return
+ // Keep defenders around the perimeter instead of inside the building.
+ const invader=units.filter(u=>u.team&&u.hp>0).sort((u,v)=>dist(u,b)-dist(v,b))[0]
+ const angle=Math.atan2(invader.x-b.x,invader.z-b.z)
+ let n=0
+ for(const u of selection){
+  const j=n++,r=(b.big?110:42)+Math.floor(j/7)*16
+  const a=angle+[0,1,-1,2,-2,3,-3][j%7]*.38
+  const goal=pos(openSpot(b.x+r*Math.sin(a),b.z+r*Math.cos(a)))
+  u.order='move';u.goal=goal
+ }
+ commandMarker.visible=false;city.save()
+ say(n+' 个单位回防'+b.name+' · 到达后驻守')
+}
+$('alarm').onclick=()=>locateThreat(false)
+$('defend').onclick=()=>locateThreat(true)
 function hud(){
+ logisticsHUD()
  let n=mine().length
  $('time').textContent=[Math.floor(clock/60),Math.floor(clock%60)].map(a=>String(a).padStart(2,'0')).join(':')
  $('unit').textContent='已选 '+selection.size+' / '+n+' 个单位'
@@ -1781,7 +1839,7 @@ function hud(){
   const gap=city.gap(reserve[chosen])
   const ready=!gap
   $('train').textContent=full?'前线编制已满':ready?'调遣'+roster[chosen].name+' · 1 '+(chosen===1?'架':'辆'):gap.includes('装备')?'前往家园'+(chosen===1?'造飞机':'造坦克'):'查看军团补给'
-  $('brief').textContent=full?'在役 '+n+' · 排队 '+production.length+' / 编制 20':gap||'增援消耗 3 名预备兵和 10 军粮'
+  $('brief').textContent=full?'在役 '+n+' · 排队 '+production.length+' / 编制 20':gap||'增援至'+relay().name+' · 3 预备兵 / 10 军粮'
   $('train').disabled=paused||full
  }else{
   const u=roster[chosen],time=Math.ceil(u.time*(works?.65:1))
@@ -1866,8 +1924,8 @@ function createTown(){
   launch:begin,checkpoint,checkBattle,restoreBattle,
   conflict:()=>{
    const ours=mine(),h=forts[0]
-   return {staged,time:$('time').textContent,paused:mode==='paused',started:mode!=='ready',units:ours.length,queue:production.length,
-    full:ours.length+production.length>=20,damaged:h.hp<h.max||ours.some(u=>u.hp<u.max),
+   return {staged,rally:relay().name,alarm:alarmText(threat),time:$('time').textContent,paused:mode==='paused',started:mode!=='ready',units:ours.length,queue:production.length,
+    full:ours.length+production.length>=20,damaged:damagedAllies().length>0,
     target:forts[next].name,hp:Math.max(0,Math.ceil(100*h.hp/h.max))}
   },
   field:()=>{
@@ -1883,13 +1941,16 @@ function createTown(){
    if(mode==='end')return '本局已结束'
    if(k==='fund')gold+=n
    else if(k==='kit'){
-    const targets=[...mine(),forts[0]].filter(u=>u.hp<u.max)
+    const targets=damagedAllies()
     if(!targets.length)return '全军耐久已满'
     for(const u of targets)u.hp=Math.min(u.max,u.hp+(u.base?220:80))
    }else{
     const i=mine().length+production.length
     if(i>=20)return '前线编制已满'
-    spawn(0,-3678+i%3*15,926+Math.floor(i/3)*14,'push',null,k==='armor'?0:k==='heavy'?5:1)
+    const b=relay()
+    const site=findLanding(b,units,(x,z)=>costs[cell(x,z)]>0&&!blocked(x,z))
+    if(!site)return b.name+'集结区拥挤，请移开部队或切换集结点'
+    spawn(0,site.x,site.z,'push',null,k==='armor'?0:k==='heavy'?5:1)
    }
    staged=true;hud()
   }
