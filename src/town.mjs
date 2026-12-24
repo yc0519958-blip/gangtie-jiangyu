@@ -1,3 +1,4 @@
+import {readLedger,seasonLength} from './exchange.mjs'
 import {skills,training,crops,parts,professions,teach,phaseOf,fieldStep} from './economy.mjs'
 import {armoredGoods,unitRecipe,productionOrder,industryRank,models} from './armor.mjs'
 // Coordinates are in 16 m lots relative to the southern gate.
@@ -11,7 +12,7 @@ function add(id,name,cost,w,d,jobs,power,info,recipe={}){
 }
 add('home','花园洋房',480,1,1,0,1,'提供 40 个居住名额')
 add('flat','石街公寓',1600,1,1,0,3,'提供 120 个居住名额')
-add('market','集市',950,1,1,6,2,'出售 4 粮食，获得 90 资金',{use:{food:4},cash:90})
+add('market','集市',950,1,1,6,2,'开放商会，保留 3 期口粮后出售 4 粮食，获得 90 资金',{use:{food:4},cash:90})
 add('water','供水站',900,1,1,4,1,'供水覆盖 320 人')
 add('power','热电厂',1400,2,1,6,0,'提供 40 电力')
 add('hall','市政厅',2100,2,1,10,3,'每级税收提高 20%，最多 60%')
@@ -122,7 +123,7 @@ export function readTown(raw){
  if(!t.plots.some(b=>!b.x&&!b.z&&b.id==='road'))throw Error('缺少城门')
  return {version:2,plots:t.plots.map(({id,x,z,rot,lv,phase,pending,paused,fertilize,compact})=>({
    id,x,z,rot,lv,...(compact?{compact:true}:{}),...(phase!==undefined?{phase}:{}),...(pending?{pending}:{}),...(paused?{paused}:{}),...(fertilize===false?{fertilize}:{})
-  })),money:t.money,pop:t.pop,...(t.homeRally?{homeRally:true}:{}),
+  })),money:t.money,pop:t.pop,...readLedger(t.ledger,t.turn),...(t.homeRally?{homeRally:true}:{}),
   stock:Object.fromEntries(Object.keys(startTown().stock).map(k=>[k,t.stock[k]])),order:t.order,priority:t.priority,staff:{tech:staff.tech,eng:staff.eng},turn:t.turn,policy:t.policy,stage:t.stage}
 }
 const dirs=[[0,-1],[1,0],[0,1],[-1,0]]
@@ -295,6 +296,9 @@ export function cycle(t,net){
    const missing=Object.keys(c.use||{}).find(k=>s[k]<c.use[k])
    if(missing){notices.set(b,'缺少'+goods[missing]);break}
    if(c.make&&Object.keys(c.make).some(k=>s[k]+c.make[k]>a.limits[k])){notices.set(b,'仓储已满，暂停生产');break}
+   if(b.id==='market'&&s.food-c.use.food<3*Math.ceil(t.pop/24)){
+    notices.set(b,'保留 3 期居民口粮，暂停售粮');break
+   }
    // Keep one shipment ready, but let the camp recruit its first crew.
    const reserved=s.jet||s.armor||s.heavy?10:0
    if((b.id==='army'||b.id==='air'||b.id==='camp'&&s.recruit>=3)&&s.ration-c.use.ration<reserved){
@@ -314,6 +318,7 @@ export function cycle(t,net){
  }
  const profit=tax+trade-maintenance
  t.money=Math.max(0,t.money+profit);t.turn++
+ if(t.ledger&&t.turn%seasonLength===0)t.ledger.done.fill(0)
  return {profit,tax,trade,maintenance,fed,notices}
 }
 export const goals=[

@@ -1790,13 +1790,15 @@ function logisticsHUD(){
   node.title=forts[i].name+(b.i===i?' · 军团集结点':'')+(threat?.i===i?' · 正在受袭':'')+' · 点击定位'
  }
 }
-$('logistics').onclick=()=>{
+function visitHome(army){
  if(mode==='end')return
  const paused=mode==='paused'
  if(paused)mode='fight'
- city.army(paused)
+ city.visit(paused,army)
  hud()
 }
+$('townSwitch').onclick=()=>visitHome(false)
+$('logistics').onclick=()=>visitHome(true)
 function locateThreat(reinforce){
  const b=threat
  if(!b||b.team||!besieged([b],units,reach))return hud()
@@ -1922,6 +1924,13 @@ function unlockSound(){
 function createTown(){
  city=homeland({thumbs,vehicle,footprint,world,gpu,canopy,close:()=>scale<330&&Math.abs(cx+3696)<550&&Math.abs(cz-1296)<550,reset:resetCamera,notify:say,refresh:()=>dirty=true,
   launch:begin,checkpoint,checkBattle,restoreBattle,
+  controls:i=>forts[i].team===0,
+  tradeSite:(i,paused)=>{
+   if(paused&&mode==='fight')$('pause').click()
+   const b=forts[i]
+   resetCamera(b.x,b.z,217,.24,.88)
+   say(b.name+(b.team?' · 占领后对应订单加价 25%':' · 商会报价已提高 25%')+(mode==='ready'?' · 尚未开战':mode==='fight'&&b.team?' · 选兵后右键集火':''),5)
+  },
   conflict:()=>{
    const ours=mine(),h=forts[0]
    return {staged,rally:relay().name,alarm:alarmText(threat),time:$('time').textContent,paused:mode==='paused',started:mode!=='ready',units:ours.length,queue:production.length,

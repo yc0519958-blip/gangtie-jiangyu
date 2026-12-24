@@ -1,3 +1,4 @@
+import {shopHTML,marketPanel} from './commerce.mjs'
 import {shortage} from './guidance.mjs'
 import {siteFor,expansion,startTown,readTown,inspect,network,key,lot,point,catalog,cycle,each,inside,afford,pay,bill,goals,progress,goods,groups,size,promote} from './town.mjs'
 import {township,thumbnails} from './borough.mjs'
@@ -5,6 +6,7 @@ import {township,thumbnails} from './borough.mjs'
 import arsenalExample from '../docs/Arsenal.json'
 import {models,rawCost,landPlants,armorTask} from './armor.mjs'
 import example from '../docs/Academy.json'
+import tradeExample from '../docs/Commerce.json'
 import {flightLine,flightReport,flightTask,extra} from './aviation.mjs'
 import {crops,training} from './economy.mjs'
 
@@ -21,7 +23,8 @@ const views=[
 ]
 const demo=location.hash==='#academy'
 const arsenal=location.hash==='#arsenal'
-const saveKey=arsenal?'ironfront.arsenal.1':demo?'ironfront.academy.1':'ironfront.homeland.1'
+const merchant=location.hash==='#trade'
+const saveKey=merchant?'ironfront.merchant.1':arsenal?'ironfront.arsenal.1':demo?'ironfront.academy.1':'ironfront.homeland.1'
 const $=id=>document.getElementById(id)
 const fmt=n=>Math.floor(n).toLocaleString('zh-CN')
 const cash=n=>(n>=0?'+':'')+fmt(n)
@@ -73,7 +76,7 @@ const html=`
  <button id="cityCenter" title="返回曙光新城">⌖ 回城</button>
  <button id="road">铺路</button>
  `+groups.map((name,i)=>'<button id="tab'+i+'">'+name+'</button>').join('')+`
- <button id="tab8">装甲</button><button id="tab7">航空</button><button id="tab6">民生</button><button id="tab4">物资</button><button id="tab5">军团</button>
+ <button id="tab8">装甲</button><button id="tab7">航空</button><button id="tab6">民生</button><button id="tab4">物资</button><button id="tab9">商会</button><button id="tab5">军团</button>
  <button id="toBattle">查看战区</button><button id="battleNow">立即开战 ▶</button>
 </div></div>`
 const storeHTML=`<div class="pane">
@@ -90,25 +93,35 @@ const armyHTML=`<div class="pane"><div id="reserves"></div>
  <p>维修包可恢复全军和我方据点耐久。返回家园后战斗继续，点顶部「暂停」可同时暂停经营和战斗。</p>
  <button id="attackNow" class="accent">查看前线 ›</button></div>`
 
-export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,refresh,notify,conflict,launch,checkpoint,checkBattle,restoreBattle,dispatch,obstruct,remap,field}){
+export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,refresh,notify,conflict,launch,controls,tradeSite,checkpoint,checkBattle,restoreBattle,dispatch,obstruct,remap,field}){
  const panel=document.createElement('div')
  panel.id='townUI';panel.innerHTML=html;document.body.append(panel)
  const art=township(world,canopy,close,vehicle,footprint),images=thumbnails(gpu)
- const fresh=()=>arsenal?readTown(JSON.stringify(arsenalExample)):demo?readTown(JSON.stringify(example)):startTown()
+ const fresh=()=>merchant?readTown(JSON.stringify(tradeExample)):arsenal?readTown(JSON.stringify(arsenalExample)):demo?readTown(JSON.stringify(example)):startTown()
  if(demo||arsenal){
   $('cityName').textContent=arsenal?'装甲示范城':'航空示范城'
   $(arsenal?'armorDemo':'flightDemo').textContent='返回家园 ↗'
   $('restartCity').textContent='重置示范城'
  }
+ if(merchant){
+  $('cityName').textContent='贸易示范城'
+  $('restartCity').textContent='重置示范城'
+ }
  $('armorDemo').onclick=()=>window.open(location.href.split('#')[0]+(arsenal?'':'#arsenal'),'_blank','noopener')
  $('flightDemo').onclick=()=>window.open(location.href.split('#')[0]+(demo?'':'#academy'),'_blank','noopener')
  let town=fresh(),net,a,last,focus,tool,hover,tab=0,rot=0,elapsed=0,speed=1,stopped=false,visible=false,failed=false
+ let board=null
  let pendingBattle=null,discarding=false
  function getBattle(record){
   if(record.battle==null)return null
   const b=checkBattle(record.battle)
   if(!(Number.isFinite(b.elapsed)&&b.elapsed>=0&&b.elapsed<10))throw Error('结算时间异常')
   return b
+ }
+ function partialTurn(record){
+  const value=record.progressSeconds??0
+  if(!Number.isFinite(value)||value<0||value>=10)throw Error('结算进度异常')
+  return value
  }
  function loadBattle(){
   if(!pendingBattle)return
@@ -119,7 +132,7 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
  }
  function serialize(){
   const battle=discarding?null:checkpoint()
-  return JSON.stringify(battle?{...town,battle:{...battle,elapsed}}:town)
+  return JSON.stringify(battle?{...town,battle:{...battle,elapsed}}:elapsed?{...town,progressSeconds:elapsed}:town)
  }
  let viewedHome
  let visiting=false,visitTime=0
@@ -129,7 +142,7 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
   const saved=localStorage.getItem(saveKey)
   if(saved){
    town=readTown(saved);$('saveState').textContent='已读取家园'
-   try{pendingBattle=getBattle(JSON.parse(saved))}
+   try{const record=JSON.parse(saved);elapsed=partialTurn(record);pendingBattle=getBattle(record)}
    catch{failed=true;$('saveState').textContent='战役损坏 · 仅载入家园，手动保存可重建'}
   }
   else $('saveState').textContent='新家园 · 自动保存'
@@ -160,7 +173,7 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
  }
  function enter(){
   visible=true;document.body.classList.add('building')
-  if(arsenal){
+  if(merchant){list(9);center()}else if(arsenal){
    list(8)
    const hall=town.plots.find(b=>b.id==='tank')
    if(hall)focusFactory(hall)
@@ -192,18 +205,34 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
   mark();draw()
  }
  function list(i){
-  tab=i;cancel()
+  board=null;tab=i;cancel()
   const items=i===7||i===8?(i===8?landPlants:flightLine).map(id=>catalog[id]):Object.values(catalog).filter(c=>c.category===(i===6?4:i))
   $('armorPlan').hidden=i!==8
   $('airPlan').hidden=i!==7
   $('shop').classList.toggle('planes',i===7||i===8)
-  $('shop').innerHTML=i===4?storeHTML:i===5?armyHTML:(i===6?civicHTML:"")+items.map(c=>
+  $('shop').innerHTML=i===9?shopHTML:i===4?storeHTML:i===5?armyHTML:(i===6?civicHTML:"")+items.map(c=>
    '<button class="lotCard" id="lot-'+c.id+'" title="'+c.info+'"><img src="'+images[c.id]+'"><span>'+c.name+'<em>₵ '+fmt(c.cost)+'</em></span></button>').join('')
-  if(i===4){
+  if(i===9){
+   $('townPanel').scrollTop=0
+   $('tradeDemo').textContent=merchant?'返回家园 ↗':'体验贸易示范城 ↗'
+   $('tradeDemo').onclick=()=>window.open(location.href.split('#')[0]+(merchant?'':'#trade'),'_blank','noopener')
+   board=marketPanel($('exchange'),{
+    images,controls,notify,current:()=>a,
+    visit:i=>{const paused=stopped;exit();tradeSite(i,paused)},
+    changed:()=>{a=inspect(town,net);save();draw();refresh()},
+    army:()=>{list(5);$('townPanel').scrollTop=0},
+    guide:id=>{
+     const built=town.plots.find(b=>b.id===id&&!a.reason.has(b))||town.plots.find(b=>b.id===id)
+     if(!built)return recommend(id)
+     list([0,1,2,3,6][catalog[id].category]);showPlot(built)
+     $('selectionInfo').scrollIntoView({block:'nearest'})
+    }
+   })
+  }else if(i===4){
    for(const [k,q,cost] of [['food',80,400],['wood',40,400],['stone',40,480]])$('buy'+k).onclick=()=>{
     if(town.money<cost)return notify('资金不足')
     if(town.stock[k]+q>a.limits[k])return notify('仓储空间不足')
-    town.money-=cost;town.stock[k]+=q;save();draw()
+    town.money-=cost;town.stock[k]+=q;a=inspect(town,net);save();draw()
    }
    for(let j=0;j<3;j++)$('pol'+j).onclick=()=>{town.policy=j;save();draw()}
   }else if(i===5){
@@ -382,7 +411,8 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
   if(problems.length)$('trouble').onclick=()=>{
    cancel();focus=problems[0];const p=point(focus.x,focus.z);reset(p.x,p.z,88,.35,.8);mark();draw()
   }
-  $('townHeading').textContent=['城镇建设','农业生产','工业生产','军事设施','物资与政策','第一军团','生活用品','航空制造','装甲制造'][tab]
+  $('townHeading').textContent=['城镇建设','农业生产','工业生产','军事设施','物资与政策','第一军团','生活用品','航空制造','装甲制造','商会订单'][tab]
+  if(board)board(town,a,elapsed,speed,stopped)
   $('wellbeing').textContent='幸福度 '+a.life.mood+'%　税收 +'+a.life.bonus+'%　民生 ›'
   if($('goodsDetail'))$('goodsDetail').innerHTML='粮食 → 面粉 '+s.flour+' → 面包 '+s.bread+'<br>亚麻 '+s.flax+' → 布料 '+s.cloth+' → 成衣 '+s.clothes+'<br>每期需求　面包 '+a.life.demand.bread+' · 成衣 '+a.life.demand.clothes
   const rows=ks=>ks.map(k=>'<div>'+names[k]+'<b>'+s[k]+' / '+a.limits[k]+'</b></div>').join('')
@@ -432,7 +462,7 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
     btn.title=catalog[id].info+(built.length?' · 点击定位，按住 Shift 点击增建':'')
    }
   }
-  for(let j=0;j<9;j++)$('tab'+j).classList.toggle('active',j===tab)
+  for(let j=0;j<10;j++)$('tab'+j).classList.toggle('active',j===tab)
   $('road').classList.toggle('active',tool==='road')
   for(const btn of document.querySelectorAll('.lotCard'))btn.classList.toggle('active',btn.id==='lot-'+tool)
   const desc=c?(b&&b.lv>1?'每级 ':'')+(crops[c.id]?'每 4 期收获 '+crops[c.id]*4+' '+goods[Object.keys(c.make)[0]]:c.id==='tank'?'总装 '+models[town.order].name+' 1 辆 / 期':c.info+(c.make||c.cash?' / 期':''))+
@@ -445,7 +475,7 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
   if(selection!==label){$('selectionInfo').innerHTML=label;selection=label}
   $('fertilize').hidden=!b||!crops[b.id]
   $('fertilize').textContent=b?.fertilize===false?'开启施肥':'停用堆肥'
-  $('stopWork').hidden=!b||!(c?.make||training[b.id])
+  $('stopWork').hidden=!b||!(c?.make||c?.cash||training[b.id])
   $('stopWork').textContent=b?.paused?'恢复生产':'暂停生产'
   $('addCopy').hidden=!b||!(tab===7&&flightLine.includes(b.id)||tab===8&&landPlants.includes(b.id))
   $('expandFactory').hidden=!b?.compact
@@ -534,14 +564,15 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
  $('importFile').onchange=async e=>{
   const f=e.target.files[0];e.target.value=''
   if(!f)return
-  let imported,battle
+  let imported,battle,partial
   try{
    if(f.size>512000)throw Error()
    const raw=await f.text()
-   imported=readTown(raw);battle=getBattle(JSON.parse(raw))
+   const record=JSON.parse(raw)
+   imported=readTown(raw);battle=getBattle(record);partial=partialTurn(record)
   }catch{return notify('家园文件无效，当前记录已保留')}
   if(conflict().started||conflict().staged||!confirm('读取 '+imported.pop+' 人的家园'+(battle?'和战役':'')+'并替换当前存档？'))return
-  town=imported;last=null;elapsed=0;failed=false;cancel();rebuild(false)
+  town=imported;last=null;elapsed=partial;failed=false;cancel();rebuild(false)
   pendingBattle=battle;loadBattle();save();list(0);center();draw();refresh()
  }
  $('restartCity').onclick=()=>{
@@ -611,12 +642,11 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
  $('toBattle').onclick=exit
  $('road').onclick=()=>{list(0);selectTool('road')}
  $('wellbeing').onclick=()=>list(6)
- for(let i=0;i<9;i++)$('tab'+i).onclick=()=>list(i)
- $('tempo').onclick=()=>{speed=speed===1?3:1;$('tempo').textContent='▷ '+speed+'×'}
+ for(let i=0;i<10;i++)$('tab'+i).onclick=()=>list(i)
+ $('tempo').onclick=()=>{speed=speed===1?3:1;$('tempo').textContent='▷ '+speed+'×';draw()}
  $('freeze').onclick=()=>{
   stopped=!stopped;$('freeze').textContent=stopped?'继续':'暂停';save();draw()
  }
- $('townSwitch').onclick=()=>{if(conflict().paused)return notify('请先继续作战再进入家园，家园内也可暂停');if(conflict().started)save();enter()}
  rebuild(false);list(0)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
  window.addEventListener('pagehide',()=>save())
@@ -642,9 +672,12 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
  }
  return {enter,exit,save,loadBattle,discardBattle,tick,draw,place,move,rotate,cancel,
   get forward(){return !!a.count('army')&&!town.homeRally},
-  army(paused){
+  visit(paused,army){
    stopped=paused;$('freeze').textContent=paused?'继续':'暂停'
-   enter();list(5);$('townPanel').scrollTop=0
+   if(conflict().started)save()
+   enter()
+   if(army)list(5)
+   $('townPanel').scrollTop=0
   },
   gap(k){return shortage(town.stock,k)},
   canDeploy(k){return !this.gap(k)},

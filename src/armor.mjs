@@ -37,6 +37,7 @@ export function productionOrder(b,t){
  if(['loom','wind','mill'].includes(id))return 2
  // The quartermaster can sell surplus after both assembly lines have run.
  if(id==='army')return 12
+ if(id==='market')return 13
  if(id==='school')return 4
  if(id==='college')return 5
  if(id==='air'||id==='tank')return 10+Number((id==='tank')!==land)

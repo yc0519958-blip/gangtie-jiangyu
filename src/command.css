@@ -346,3 +346,42 @@ header strong{white-space:nowrap}
  #rail #standby{margin-top:9px}
 }
 @media(max-height:780px){#rail #routeSteps button{padding:3px 0}#frontBrief{padding:4px 10px;font-size:12px}#townUI:has(#frontBrief:not([hidden])) #townTip{display:none}}
+
+/* Merchant contracts */
+#townUI #townTabs #tab9{color:#ffdc91;border-color:#907549}
+#exchange{font-size:12px;color:#d3dcd1;font-variant-numeric:tabular-nums}
+#exchange .season,#exchange .quote,#exchange .deal{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#exchange .season{margin-bottom:9px}
+#exchange time{color:#fdd690}
+#exchange .ticket{background:linear-gradient(112deg,#294440,#182e2e);border:1px solid #526d60;border-left:3px solid #c29e62;border-radius:4px;padding:8px 10px;margin:0 0 8px;box-shadow:0 3px 5px #090e0f40}
+#exchange .quote>div{flex:1;line-height:1.55;white-space:nowrap}
+#exchange img{width:22%;height:51px;object-fit:cover;object-position:center;filter:drop-shadow(1px 4px 3px #0008)}
+#exchange b{display:block;color:#fff2d5;font-size:15px;letter-spacing:.5px}
+#exchange small{font-size:11px;color:#c1cfc7}
+#exchange em{font-size:15px;font-weight:700;color:#fcd48e;white-space:nowrap;font-style:normal}
+#exchange .military{color:#91e3c1;font-size:12px}
+#exchange .quota{height:3px;margin:5px 0 8px;background:#0a1e1e}
+#exchange .quota i{display:block;background:linear-gradient(90deg,#589f8b,#a4e0bb);height:100%;transition:width .2s}
+#townUI #exchange button{font-size:12px;padding:6px}
+#townUI #exchange .deal button{width:48%;white-space:nowrap}
+#townUI #exchange .port{background:transparent;box-shadow:none;border:none;text-align:left;color:#eadcb8;padding-left:0}
+#townUI #exchange .port:hover{color:#ffda86}
+#townUI #exchange .premium .port{color:#91e3c1}
+#townUI #exchange .confirm{background:linear-gradient(#ffdf96,#d69d51);color:#2c210c;border-color:#ebc680;font-weight:700}
+#townUI #exchange .sold{border-color:#405b50;background:#1e3230}
+#townUI #exchange .sold img{filter:grayscale(.7);opacity:.65}
+#townUI #exchange .sold button:disabled{border-color:transparent;background:none;box-shadow:none;color:#92d7ae;opacity:1}
+#exchange #terms{color:#b0c5b8;line-height:1.55}
+#exchange #receipts{margin:8px 0 6px;padding-top:7px;border-top:1px solid #97baa54a;color:#f6d495}
+#townUI #bookFunds{color:#abdfcd}
+#townUI #exchange #tradeDemo{background:none;box-shadow:none;border:0;color:#f0cd92;margin-top:3px;padding-block:4px}
+#townUI #exchange #tradeDemo:hover{text-decoration:underline}
+@media(max-height:810px){
+ #exchange .ticket{padding:4px 8px;margin-bottom:5px}
+ #exchange img{height:38px}
+ #exchange .quota{margin:3px 0 4px}
+ #townUI #exchange button{padding:4px}
+ #exchange #receipts{margin:5px 0;padding-top:4px}
+}
+@media(max-width:1200px){#townUI #townTabs button{padding:7px 6px}}
+@media(max-width:1020px){#exchange img{display:none}#exchange .ticket{padding-inline:5px}}
