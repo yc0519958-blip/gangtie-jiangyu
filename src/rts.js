@@ -1696,7 +1696,7 @@ function moveCamera(dx,dz){
  cz=clamp(cz-dx*Math.sin(az)+dz*Math.cos(az),-2940,2940);camera()
 }
 function zoom(k){
- scale=clamp(scale*k,viewing=="tank"?8:city?.active?9:15,Math.max(7650,10800*H/W));overview=false;camera()
+ scale=clamp(scale*k,viewing=="tank"?8:city?.active?3.6:15,Math.max(7650,10800*H/W));overview=false;camera()
 }
 function square(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}

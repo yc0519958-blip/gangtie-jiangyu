@@ -406,3 +406,8 @@ header strong{white-space:nowrap}
 #incidentBar{border-left:3px solid #d57545;background:#4a2923;padding:4px;margin:5px 0}
 #townUI #incidentBar button{background:transparent;border:none;box-shadow:none}
 #townUI #incidentBar #relief{color:#ffe2ac}
+#townUI #views #animals,#townUI #callStock{color:#28220f;border-color:#e7bb64;background:linear-gradient(#ffe4a6,#d6a34a)}
+#stockView:not([hidden]){display:flex;align-items:center;position:absolute;gap:7px;z-index:3;left:16px;bottom:138px;background:#112826ee;border:1px solid #ac915e;padding:7px;border-radius:5px}
+#stockName{padding:0 8px;color:#f4d492}
+#townUI #stockView button{font-size:13px;white-space:nowrap;padding:7px 11px;width:auto}
+@media(max-width:1230px){#stockView:not([hidden]){bottom:165px}}

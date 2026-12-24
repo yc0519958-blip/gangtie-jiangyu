@@ -37,7 +37,8 @@ const names={...goods,armor:'泰坦',heavy:'破晓',jet:'隼影',recruit:'预备
 const costText=c=>Object.entries(c).filter(([,v])=>v).map(([k,v])=>(goods[k]||'₵')+' '+fmt(v)).join(' · ')
 const title=b=>catalog[b.id].name+(b.id==='road'?'':'  Lv.'+b.lv)
 const html=`
-<div id="views"><button id="residenceView">住宅近景</button><button id="street">步行街</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="farmView">农场</button><button id="yard">街区预览</button><button id="ultra" title="提高游戏渲染分辨率，显卡负载会增加" aria-pressed="false">4K 画质</button><button id="photo4K" title="导出 3840 × 2160 无界面照片">4K 拍照</button><button id="aerial">全城</button><button id="armorDemo">装甲示范城 ↗</button><button id="flightDemo">航空示范城 ↗</button></div>
+<div id="views"><button id="residenceView">住宅近景</button><button id="street">步行街</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="farmView">农场</button><button id="animals">动物近景</button><button id="yard">街区预览</button><button id="ultra" title="提高游戏渲染分辨率，显卡负载会增加" aria-pressed="false">4K 画质</button><button id="photo4K" title="导出 3840 × 2160 无界面照片">4K 拍照</button><button id="aerial">全城</button><button id="armorDemo">装甲示范城 ↗</button><button id="flightDemo">航空示范城 ↗</button></div>
+<div id="stockView" hidden><b id="stockName"></b><button id="callStock">投喂</button><button id="nextStock">下一处</button><button id="closeStock">退出近景</button></div>
 <aside id="yardPanel">
  <div class="council"><strong>曙光街区</strong></div>
  <p>参观示范城期间，家园和战斗暂停。退出后继续原进度。</p>
@@ -145,7 +146,7 @@ export function homeland({quality,photo,thumbs,vehicle,footprint,world,gpu,canop
   const battle=discarding?null:checkpoint()
   return JSON.stringify(battle?{...town,battle:{...battle,elapsed}}:elapsed?{...town,progressSeconds:elapsed}:town)
  }
- let viewedHome
+ let viewedHome,viewedStock
  let visiting=false,visitTime=0
  let recommended=null,civicText=""
  let disconnected=false,selection='',hint='',pointed=null,seconds=0
@@ -184,7 +185,7 @@ export function homeland({quality,photo,thumbs,vehicle,footprint,world,gpu,canop
  }
  function enter(){
   visible=true;document.body.classList.add('building')
-  if(utilities){list(10);const p=point(4.76,7.42);reset(p.x,p.z,76,.53,.67)}else if(merchant){list(9);center()}else if(arsenal){
+  if(location.hash==="#flock"){$("animals").click()}else if(utilities){list(10);const p=point(4.76,7.42);reset(p.x,p.z,76,.53,.67)}else if(merchant){list(9);center()}else if(arsenal){
    list(8)
    const hall=town.plots.find(b=>b.id==='tank')
    if(hall)focusFactory(hall)
@@ -202,7 +203,11 @@ export function homeland({quality,photo,thumbs,vehicle,footprint,world,gpu,canop
  function mark(){
   art.hint(tool?hover:focus,!!hint,!!tool);refresh()
  }
+ function hideAnimals(){
+  viewedStock=null;$('stockView').hidden=true
+ }
  function cancel(){
+  hideAnimals()
   if(visiting){
    visiting=false;panel.classList.remove('visiting')
    art.rebuild(town,net,a);art.animate(seconds,elapsed/10);center()
@@ -211,6 +216,7 @@ export function homeland({quality,photo,thumbs,vehicle,footprint,world,gpu,canop
   tool=null;hover=null;focus=null;hint='';pointed=null;mark();draw()
  }
  function selectTool(id){
+  hideAnimals()
   recommended=null
   tool=id;rot=0;focus=null;hover=null;hint='';pointed=null
   mark();draw()
@@ -338,7 +344,7 @@ export function homeland({quality,photo,thumbs,vehicle,footprint,world,gpu,canop
   if(visiting)return
   if(right){cancel();return}
   if(!tool){
-   focus=net.tiles.get(key(...lot(p)));mark();draw();return
+   hideAnimals();focus=net.tiles.get(key(...lot(p)));mark();draw();return
   }
   move(p)
   const error=test(hover)
@@ -577,6 +583,25 @@ export function homeland({quality,photo,thumbs,vehicle,footprint,world,gpu,canop
   else focus.paused=true
   last?.notices.delete(focus);rebuild()
  }
+ function visitAnimals(b){
+  cancel();viewedStock=b
+  const big=b.id==='cow',d=big?.5:0,p=point(b.x+d,b.z+d)
+  const yaw=b.rot*Math.PI/2,along=big?4.68:2.04
+  reset(p.x+along*Math.sin(yaw),p.z+along*Math.cos(yaw),big?16.7:7.6,yaw+.18,.615)
+  $('stockName').textContent=big?'牧牛场':'养鸡场'
+  $('callStock').textContent=big?'撒草料':'撒谷粒'
+  $('stockView').hidden=false
+ }
+ $('animals').onclick=$('nextStock').onclick=()=>{
+  const farms=town.plots.filter(b=>b.id==='hen'||b.id==='cow').sort((a,b)=>Number(b.id==='hen')-Number(a.id==='hen'))
+  if(!farms.length){list(1);return recommend('hen')}
+  visitAnimals(farms[(farms.indexOf(viewedStock)+1)%farms.length])
+ }
+ $('callStock').onclick=()=>{
+  if(stopped)return notify('请先继续游戏')
+  if(viewedStock){art.feed(viewedStock);refresh()}
+ }
+ $('closeStock').onclick=()=>{cancel();center()}
  $('farmView').onclick=()=>{
   const farm=town.plots.find(b=>b.id==='wheat')||town.plots.find(b=>crops[b.id])
   list(1)

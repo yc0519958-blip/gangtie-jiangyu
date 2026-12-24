@@ -1,6 +1,5 @@
 import * as T from 'three'
 import {boards,slates,masonry} from './oldtown.mjs'
-import {livestock} from './crafts.mjs'
 import {beds} from './harvest.mjs'
 
 const box=new T.BoxGeometry(),drum=new T.CylinderGeometry(.5,.5,1,20)
@@ -97,8 +96,26 @@ export function farmstead(id,a,part,tree,r,plant){
   round(3.49,1.29,-2.34,1.54,.61,straw,cone)
   tree(5,-5,5)
  }
- if(cow||hen)livestock(part,big,r)
- else beds(id,part,r,plant)
+ if(!cow&&!hen)beds(id,part,r,plant)
+ if(hen){
+  // Dust baths, scattered straw and grass tufts leave the ramp clear.
+  for(let i=0;i<9;i++){
+   const u=r()*10-5,v=.78+r()*4.74
+   for(let j=0;j<6;j++)disk(u+r()*1.22-.61,.307+j*.002,v+r()*.79-.39,.58+r()*.99,.43+r()*.667,j%2?0xbaa465:0xb19d56)
+  }
+  for(let i=0;i<236;i++){
+   const x=(r()-.5)*13.48,z=r()*6.59,high=Math.abs(x)>5.97||z>5.67
+   const h=(high?.258:.063)*(.63+r()*.81)
+   for(let j=-1;j<2;j++)part(x+j*.049,.33+.39*h,z,.053,h,.059,[0x608034,0x96ad50,0xb8b955][i%3],tuft,-j*.48)
+   if(i%4===0)block(x,.333,z,.202,.021,.033,straw,0,0,0,r()*3.14)
+  }
+  for(const x of [-5.5,5.5]){
+   round(x,.434,-.81,1.42,.238,iron)
+   round(x,.557,-.81,1.338,.046,x<0?straw:0x5faab5)
+   round(x,.814,-.81,.824,.544,x<0?red:ivory)
+   round(x,1.186,-.81,1.062,.245,x<0?red:copper,cone)
+  }
+ }
 
  function barn(){
   const x=-9.35,z=-9.45

@@ -1,3 +1,4 @@
+import {animalYard} from './livestock.mjs'
 import {dispatchScene} from './dispatch.mjs'
 import {stations as facilities} from './utilities.mjs'
 import {municipal} from './municipal.mjs'
@@ -161,12 +162,14 @@ export function thumbnails(gpu){
   if(c.id==='road')continue
   const m=mesh(c.id,c.id==='home'?2:c.id==='tailor'?1:c.id==='loom'?3:0),v=m.geometry.boundingSphere.center
   if(c.id==="wind"){const blades=mesh("rotor");blades.position.set(0,10.5,4.24);blades.rotation.z=.48;m.add(blades)}
+  const animals=['hen','cow'].includes(c.id)?animalYard({id:c.id,x:0,z:0}):null
+  if(animals){animals.model.position.y=.31;m.add(animals.model)}
   scene.add(m)
   const h=Math.max(10.8,6.3*Math.max(c.w,c.d)+3.7,v.y+2.6,worksIds.has(c.id)?m.geometry.boundingSphere.radius*.846:0)
   Object.assign(cam,{left:-h*1.8,right:h*1.8,top:h,bottom:-h})
   cam.position.set(24,36,52).add(v);cam.lookAt(v);cam.updateProjectionMatrix()
   gpu.render(scene,cam);images[c.id]=gpu.domElement.toDataURL()
-  scene.remove(m)
+  scene.remove(m);animals?.dispose()
  }
  return images
 }
@@ -179,6 +182,7 @@ export function township(world,canopy,close,vehicle,footprint){
  const group=new T.Group(),lines=[],cars=[],blocks=new T.Group()
  world.add(group);group.name="Dawn Borough";group.add(blocks)
  const crowd=streetLife(group),dispatch=dispatchScene(group,mesh)
+ const yards=new Map()
  const sources=[],rotors=[],fields=[],stations=[]
  const ropeGeo=new T.CylinderGeometry(.045,.045,1,6)
  const ropePaint=new T.MeshStandardMaterial({color:0x38322a})
@@ -256,6 +260,8 @@ export function township(world,canopy,close,vehicle,footprint){
   if(ghost.visible){ghost.geometry=mesh(b.id,b.id==='road'?15:['home','flat','market','hall','bakery','loom','tailor'].includes(b.id)?Math.abs(b.x+2*b.z+1)%4:0).geometry;locate(ghost,b);ghost.position.y=.38}
  }
  function rebuild(t,net,a){
+  const retained=new Set(t.plots)
+  for(const [b,yard] of yards)if(!retained.has(b)){yard.dispose();yards.delete(b)}
   dispatch.update(t,a)
   stations.length=0;fields.length=0;rotors.length=0;city=t;crowd.rebuild(t,net,a.reason);sources.length=0
   for(const o of instances)o.dispose()
@@ -282,6 +288,13 @@ export function township(world,canopy,close,vehicle,footprint){
    if(worksIds.has(b.id))v=b.lv-1
    const o=mesh(b.id,v);locate(o,b);blocks.add(o)
    if(!worksIds.has(b.id)&&!['home','flat','hall','market','bakery','loom','tailor'].includes(b.id))o.scale.y=1+.14*(b.lv-1)
+   if(b.id==='hen'||b.id==='cow'){
+    if(!yards.has(b))yards.set(b,animalYard(b))
+    const {model}=yards.get(b)
+    // Keep physical proportions as higher level buildings become taller.
+    model.position.y=.311;model.scale.y=1/o.scale.y
+    o.add(model)
+   }
    if(b.id==='tank'){
     if(b.compact)o.scale.set(2/3,.74,.5)
     const running=!a.reason.has(b)
@@ -343,6 +356,7 @@ export function township(world,canopy,close,vehicle,footprint){
   })
   smoke.instanceMatrix.needsUpdate=true
   const dt=Math.max(0,t-lastTime);lastTime=t
+  if(near&&dt>0)for(const yard of yards.values())yard.advance(Math.min(dt,1))
   cars.forEach(entry=>{
    const {car,path,wheels}=entry
    const sin=Math.sin(car.rotation.y),cos=Math.cos(car.rotation.y)
@@ -359,5 +373,5 @@ export function township(world,canopy,close,vehicle,footprint){
   })
  }
  hint(null)
- return {hint,rebuild,animate,dispatch}
+ return {hint,rebuild,animate,dispatch,feed:b=>yards.get(b)?.feed()}
 }
