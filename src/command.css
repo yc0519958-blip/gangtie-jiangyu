@@ -385,3 +385,6 @@ header strong{white-space:nowrap}
 }
 @media(max-width:1200px){#townUI #townTabs button{padding:7px 6px}}
 @media(max-width:1020px){#exchange img{display:none}#exchange .ticket{padding-inline:5px}}
+
+#townUI #views #ultra[aria-pressed=true]{background:#f2cf88;color:#172923;border-color:#ffe4a6}
+#townUI #yardPanel #yardPhoto{margin-bottom:8px}

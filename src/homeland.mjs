@@ -19,7 +19,9 @@ const views=[
  ['college','工科大学','学院与机械技校',6.52,13.14,39,3.56,.62],
  ['wheat','田野与牧场','麦田、玉米与牧牛场',8.42,3.8,67,.59,.71],
  ['flat','石街公寓','层叠阳台与转角塔楼',2.12,.4,39,-.44,.58],
- ['mill','冶炼区','熔炉、管廊与矿场',2.1,10,52,3.54,.61]
+ ['mill','冶炼区','熔炉、管廊与矿场',2.1,10,52,3.54,.61],
+ ['wheat','丰收农庄','谷仓、拖拉机与粮塔',7.93,3.52,20,-2.74,.61],
+ ['home','林荫街角','居民与配送车',2.28,3.83,13,.31,.48]
 ]
 const demo=location.hash==='#academy'
 const arsenal=location.hash==='#arsenal'
@@ -32,13 +34,13 @@ const names={...goods,armor:'泰坦',heavy:'破晓',jet:'隼影',recruit:'预备
 const costText=c=>Object.entries(c).filter(([,v])=>v).map(([k,v])=>(goods[k]||'₵')+' '+fmt(v)).join(' · ')
 const title=b=>catalog[b.id].name+(b.id==='road'?'':'  Lv.'+b.lv)
 const html=`
-<div id="views"><button id="residenceView">住宅近景</button><button id="street">步行街</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="farmView">农场</button><button id="yard">街区预览</button><button id="aerial">全城</button><button id="armorDemo">装甲示范城 ↗</button><button id="flightDemo">航空示范城 ↗</button></div>
+<div id="views"><button id="residenceView">住宅近景</button><button id="street">步行街</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="farmView">农场</button><button id="yard">街区预览</button><button id="ultra" title="提高游戏渲染分辨率，显卡负载会增加" aria-pressed="false">4K 画质</button><button id="photo4K" title="导出 3840 × 2160 无界面照片">4K 拍照</button><button id="aerial">全城</button><button id="armorDemo">装甲示范城 ↗</button><button id="flightDemo">航空示范城 ↗</button></div>
 <aside id="yardPanel">
  <div class="council"><strong>曙光街区</strong></div>
  <p>参观示范城期间，家园和战斗暂停。退出后继续原进度。</p>
  <div id="stops"></div>
  <p>滚轮缩放　Q / E 旋转<br>WASD 移动　Esc 退出参观</p>
- <button class="accent" id="leaveYard">返回家园</button>
+ <button id="yardPhoto">4K 拍照</button> <button class="accent" id="leaveYard">返回家园</button>
 </aside>
 <div id="ledger"><div class="empire"><svg width="37" height="43" viewBox="0 0 40 46" aria-hidden="true"><path fill="none" stroke="#e6bc74" stroke-width="1.8" d="M20 2 36 10 34 30 20 43 6 30 4 10ZM9 23 20 16 31 23M9 30 20 23 31 30"/><path fill="#ffe1a0" d="M20 5 24 12 20 15 16 12Z"/></svg>现代纪元征服</div><div id="sum"></div><button id="tempo">▷ 1×</button><button id="freeze">暂停</button></div>
 <aside id="townPanel">
@@ -93,7 +95,7 @@ const armyHTML=`<div class="pane"><div id="reserves"></div>
  <p>维修包可恢复全军和我方据点耐久。返回家园后战斗继续，点顶部「暂停」可同时暂停经营和战斗。</p>
  <button id="attackNow" class="accent">查看前线 ›</button></div>`
 
-export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,refresh,notify,conflict,launch,controls,tradeSite,checkpoint,checkBattle,restoreBattle,dispatch,obstruct,remap,field}){
+export function homeland({quality,photo,thumbs,vehicle,footprint,world,gpu,canopy,close,reset,refresh,notify,conflict,launch,controls,tradeSite,checkpoint,checkBattle,restoreBattle,dispatch,obstruct,remap,field}){
  const panel=document.createElement('div')
  panel.id='townUI';panel.innerHTML=html;document.body.append(panel)
  const art=township(world,canopy,close,vehicle,footprint),images=thumbnails(gpu)
@@ -587,6 +589,14 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
   place(recommended.p,false)
  }
  $('getSupplies').onclick=()=>list(4)
+ $('ultra').onclick=()=>{
+  const enabled=quality()
+  $('ultra').setAttribute('aria-pressed',String(enabled))
+  $('ultra').textContent=enabled?'4K 已开':'4K 画质'
+  notify(enabled?'已开启高分辨率渲染，若卡顿请再次点击关闭':'已恢复标准画质')
+ }
+ $('yardPhoto').onclick=photo
+ $('photo4K').onclick=()=>{art.hint(null);try{photo()}finally{mark()}}
  $('residenceView').onclick=()=>{
   cancel()
   const homes=town.plots.filter(b=>b.id==='home'||b.id==='flat')

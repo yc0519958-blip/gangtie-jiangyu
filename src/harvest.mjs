@@ -18,7 +18,7 @@ const deform=`
 `
 // The field and its shadow use the same deformation. Share materials across plots.
 function materials(base,stage,stopped){
- const key=stage+(stopped?4:0)
+ const key=base.uuid+':'+(stage+(stopped?4:0))
  if(stages.has(key))return stages.get(key)
  const surface=base.clone(),shadow=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
  for(const m of [surface,shadow]){
@@ -30,14 +30,14 @@ function materials(base,stage,stopped){
    const header='attribute float crop; uniform float season,clock,stepTime;\n'
    s.vertexShader=header+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+deform)
   }
-  m.customProgramCacheKey=()=>m===surface?'field-surface':'field-shadow'
+  m.customProgramCacheKey=()=>m===surface?'field-surface'+base.customProgramCacheKey():'field-shadow'
  }
  const pair={surface,shadow};stages.set(key,pair);return pair
 }
 export function grow(fields,t,phase,base){
  clock.value=t;stepTime.value=phase
  for(const {o,b,stopped} of fields){
-  const m=materials(base,phaseOf(b),stopped)
+  const m=materials(o.geometry.userData.finish||base,phaseOf(b),stopped)
   o.material=m.surface;o.customDepthMaterial=m.shadow
  }
 }
@@ -99,7 +99,12 @@ export function beds(id,part,r,plant){
      const top=a-Math.sin(lean)*h
      part((a+top)*.5,.39+h*.5,v,.65,h,.69,i%3?0xc98d2c:0xb97926,stem,lean,0,t)
      part(a,.39+h*.33,v,.48,h*.89,.63,0xe0ad35,grain,-k*.41)
-     part(top,h+.43,v,.43,.92,.54,r()>.35+swell?0xffd359:0xf3ac32,grain,lean+.18)
+     const gold=r()>.35+swell?0xffd359:0xf3ac32
+     for(let j=0;j<5;j++){
+      const sign=j%2?1:-1
+      part(top+.061*sign-(j-2)*lean*.114,h+.19+j*.121,v,.197,.345,.24,j%2?gold:0xffd57b,grain,lean-sign*.45)
+     }
+     for(const s of [-1,1])part(top+.082*s-.27*lean,h+.822,v,.035,.464,.039,0xffe59f,stem,lean-s*.256)
      if(r()>.5)part(top-.094,h+.77,v,.17,.52,.16,0xffe8a1,stem,lean+.19)
     }
    }

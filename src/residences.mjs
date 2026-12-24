@@ -53,6 +53,10 @@ export function residence(id,v,part,kit,tree,rng){
   face(0,0,.226,width-.11,h-.079,.068,glow?0xb37636:0x496571,glow?lit:glass)
   face(0,0,.299,.071,h,.096,ivory)
   face(0,h*.196,.293,width,.091,.085,ivory)
+  for(const side of sides){
+   face(side*(width/2+.086),0,.17,.078,h+.028,.071,base)
+   if(trim)face(side*(width/2+.085),h/2-.09,.245,.174,.233,.157,ivory)
+  }
   face(0,-h/2-.14,.195,width+.57,.159,.512,ivory)
   if(trim){
    face(0,h/2+.16,.173,width+.47,.24,.448,base)
@@ -81,6 +85,11 @@ export function residence(id,v,part,kit,tree,rng){
   box(x,y+.26,f+s*.27,1.22,.086,.089,ivory)
   part(x,y+.97,f-s*.69,2.1,.79,2.13,ivory,gable)
   for(let j of sides)box(x+j*.55,y+1.4,f-s*.67,1.42,.129,2.35,slate,metal,0,-j*.628)
+  // Scrolled pediment with a circular attic vent and metal flashing.
+  box(x,y+.987,f+s*.41,2.174,.124,.141,base)
+  for(const [size,c,off] of [[.485,paint,.404],[.32,brass,.442],[.208,iron,.479]])
+   part(x,y+1.277,f+s*off,size,.07,size,c,post,0,Math.PI/2,0,metal)
+  for(const k of sides)box(x+k*.824,y,f+s*.21,.111,1.935,.148,base)
   box(x,y-.94,f+s*.2,1.99,.122,.43,base)
  }
  function oriel(x,s,turret){
@@ -127,7 +136,10 @@ export function residence(id,v,part,kit,tree,rng){
     if(s===1&&(u===(flat?-2:-1)&&(round||bay)||u===(flat?2:1)&&style===3))continue
     window(x,y,f,s===1?0:Math.PI,flat?1.423:1.712,2.267,i!==0)
     if(u&&i===0||i===stories-1&&i>1&&rng()>.47)basket(x,y-1.12,f+s*.613,s)
-    if(!flat&&style===0&&u)for(let k of sides)box(x+k*1.226,y,f+s*.169,.36,2.361,.197,paint,boards)
+    if(!flat&&style===0&&u)for(let k of sides){
+     box(x+k*1.226,y,f+s*.169,.36,2.361,.197,paint,boards)
+     for(let l=-4;l<=4;l++)box(x+k*1.226,y+l*.236,f+s*.28,.327,.099,.078,paint,0,0,0,s*.34)
+    }
    }
    if(i===1||i===stories-1&&i>2)rail(0,y-1.431,f,flat?7.34:3.018,s)
    for(let k of [-1,0,1])window(w*.5*s,y,z+k*2.59,s*Math.PI/2,1.426,2.167,false)
@@ -159,9 +171,12 @@ export function residence(id,v,part,kit,tree,rng){
   }
   const x=s*(w/2-1.94)
   box(x,H+3.737,z-.83,1.163,3.869,1.676,0x935039,masonry)
+  box(x,H+5.352,z-.83,1.274,.154,1.81,base)
+  box(x,H+4.36,z-.83,1.321,.138,1.823,iron,metal)
   box(x,H+5.7,z-.83,1.445,.34,1.883,ivory)
   for(let k of [-1,1]){
    column(x,H+6.32,z-.83+k*.396,.458,1,0x733117)
+   column(x,H+6.515,z-.83+k*.396,.526,.098,0xb45a32)
    column(x,H+6.746,z-.83+k*.396,.607,.188,0x3a3028)
   }
  }
@@ -180,6 +195,10 @@ export function residence(id,v,part,kit,tree,rng){
   column(k*1.375,1.04,front+1.597,.29,.798,base)
   box(k*1.375,3.189,front+1.597,.26,.377,.26,0xffbf46,bulb)
   for(const j of [-1,1])column(k*1.375,3.19+j*.231,front+1.597,.429,.116,iron)
+  for(let j of [-1,1]){
+   box(k*.474,2.331+j*.207,front+.759,.658,.037,.05,brass,metal)
+   box(k*.474+j*.117,2.331,front+.755,.035,1.097,.05,brass,metal)
+  }
   box(k*.481,1.131,front+.691,.59,.568,.078,oak,boards)
  }
  box(0,3.9,front+.957,3.219,.116,1.88,0x578483,metal,0,0,.14)
@@ -197,7 +216,11 @@ export function residence(id,v,part,kit,tree,rng){
    box(s*v,1.796,7.394,.563,.18,.57,ivory)
    column(s*v,2,7.394,.331,.373,brass,bush)
   }
-  for(let i=0;i<18;i++)box(s*(2.44+i*.25),.994,7.41,.062,1.244,.074,iron)
+  for(let i=0;i<18;i++){
+   const x=s*(2.44+i*.25)
+   box(x,.994,7.41,.062,1.244,.074,iron)
+   part(x,1.686,7.41,.132,.211,.129,i%3?iron:brass,bush,0,0,0,metal)
+  }
   for(let y of [.572,1.45])box(s*4.61,y,7.411,4.81,.098,.11,iron)
  }
  if(style===0||flat){

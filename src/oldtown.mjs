@@ -33,6 +33,15 @@ export function surfacing(shader){
    diffuseColor.rgb*=1.+lod*(variance*(v-.5)+.32*shine-.33*shade-.39*line);
    if(tag<1.5)diffuseColor.rgb+=vec3(.088,.063,.041)*line*lod;
   }
+  if(tag>4.5&&tag<5.5){
+   float grain=p.y*48.+sin(p.x*4.+p.y*6.)*.8+sin(p.x*1.7);
+   float fiber=sin(grain)*.082+sin(grain*2.8)*.052;
+   diffuseColor.rgb*=1.+fiber*(1.-smoothstep(.5,3.,fwidth(grain)));
+  }
+  if(tag>2.5&&tag<4.5){
+   float wear=grain2(floor(p*45.))-.5;
+   diffuseColor.rgb*=1.+wear*.29*(1.-smoothstep(.01,.065,length(fwidth(p))));
+  }
   diffuseColor.rgb*=.89+.19*dust;
   diffuseColor.rgb*=.81+.19*smoothstep(.28,2.,localP.y)+.06*sin(p.x*4.+sin(p.y*2.));
  }
@@ -79,6 +88,15 @@ export function streetKit(part,tree,rand,plumes){
  function lantern(x,z){
   barrel(x,.61,z,.39,.78,ink);barrel(x,1.95,z,.135,3.5,ink)
   for(let y of [1.02,3.1,3.4])barrel(x,y,z,.26,.12,brass)
+  for(const y of [3.42,4.29]){
+   slab(x,y,z,.718,.095,.718,ink)
+   slab(x,y+.062,z,.622,.048,.622,brass)
+  }
+  for(let s of [-1,1]){
+   slab(x+s*.268,3.87,z,.034,.04,.534,ink)
+   slab(x,3.87,z+s*.268,.534,.04,.034,ink)
+   slab(x+s*.155,3.19,z,.074,.51,.07,ink,0,0,0,-s*.65)
+  }
   slab(x,3.86,z,.52,.81,.52,light)
   for(let i of [-1,1])for(let j of [-1,1])slab(x+i*.25,3.86,z+j*.25,.066,.88,.066,ink)
   part(x,4.44,z,.9,.48,.9,ink,pyramid);barrel(x,4.76,z,.14,.25,brass)
@@ -102,7 +120,7 @@ export function streetKit(part,tree,rand,plumes){
   for(let j=0;j<4;j++){
    const x=[0,1,0,-1][j],z=[-1,0,1,0][j]
    if(mask&(1<<j)){
-    slab(x*5.85,.166,z*5.85,x?4.3:7.4,.239,x?7.4:4.3,0x81766b,setts,0,x?angle:0)
+    slab(x*5.85,.166,z*5.85,7.4,.239,4.3,0x81766b,setts,0,x?angle:0)
     for(const v of [-1,1]){
      slab(x*5.85+v*z*3.76,.256,z*5.85+v*x*3.76,x?4.3:.27,.17,x?.27:4.3,stone,flags)
      slab(x*5.85+v*z*3.46,.287,z*5.85+v*x*3.46,x?4.3:.21,.016,x?.21:4.3,0x453d38)
@@ -114,15 +132,37 @@ export function streetKit(part,tree,rand,plumes){
     if(j===0||j===3)bench(x*6.92+z*2.86,z*6.92+x*2.86,j===0?0:angle)
     else{
      slab(x*7,.46,z*7,x?.92:4,.34,x?4:.92,cream)
-     for(let k=-4;k<=4;k++)part(x*7+z*k*.42,.82+rand()*.2,z*7+x*k*.42,.79,.85,.79,k%3?0x557231:0xb24c34,fruit)
+     slab(x*7,.642,z*7,x?1.02:4.14,.132,x?4.14:1.02,stone)
+     for(let k=-4;k<=4;k++){
+      const u=x*7+z*k*.42,v=z*7+x*k*.42,h=.87+rand()*.17
+      part(u,h,v,.727,.67,.727,k%3?0x517337:0x39522c,fruit)
+      for(let i=0;i<5;i++){
+       const a=i*2.4+k
+       const dx=Math.sin(a)*.236,dz=Math.cos(a)*.236
+       part(u+dx,h+.148,v+dz,.373,.309,.331,i%2?0x739644:0x436421,fruit,a)
+       part(u+dx,h+.289,v+dz,.192,.169,.201,[0xdf4c30,0xffbb43,0xffefc1][(k+6)%3],fruit,a)
+      }
+     }
     }
    }
   }
   if(drives)return
   lantern(6.48,6.47)
   if(mask===10||mask===5){
-   slab(-6.7,.275,-6.7,2.3,.16,2.31,0x6d6437)
-   tree(-6.7,-6.7,3.56+rand()*.65)
+   const at=-6.66
+   slab(at,.299,at,2.35,.082,2.35,0x554533)
+   for(const s of [-1,1]){
+    slab(at+1.146*s,.373,at,.174,.195,2.46,stone)
+    slab(at,.373,at+1.146*s,2.151,.195,.174,stone)
+    for(let j=-4;j<=4;j++){
+     const len=Math.abs(j)>1?1.04:.644
+     slab(at+j*.234,.354,at+s*(1.065-len/2),.092,.046,len,iron)
+     const a=j*1.294
+     part(at+s*.908,.491,at+j*.207,.412,.353,.414,j%3?0x688239:0x3a5b30,fruit,a)
+     part(at+s*.914,.659,at+j*.207,.164,.146,.163,j%3?0xffdf88:0xd54838,fruit,a)
+    }
+   }
+   tree(-6.7,-6.7,4.15+rand()*.73)
   }else lantern(-6.66,-6.68)
  }
  function arch(x,y,z,w,h,c){

@@ -1,3 +1,5 @@
+import {coach,axle,circuit} from './motorpool.mjs'
+import {boulevard} from './boulevard.mjs'
 import {residence} from './residences.mjs'
 import {crops} from './economy.mjs'
 import {farmstead} from './farmstead.mjs'
@@ -42,8 +44,8 @@ export function geometry(id,variant){
   }
  }
  function tree(x,z,h){
-  part(x,h*.33,z,.23,h*.65,.23,0x654937,cylinder)
-  trees.push([x,z,h*1.42,r()])
+  if(id==='grove')part(x,h*.33,z,.23,h*.65,.23,0x654937,cylinder)
+  trees.push([x,z,h*1.42,r(),id==='grove'])
  }
  const kit=streetKit(part,tree,r,plumes)
  function silo(x,z,h,w,c){
@@ -93,7 +95,11 @@ export function geometry(id,variant){
   district(id,variant,part,kit,tree,plumes,r)
  }else if(id==='grove'){
   for(let j=0;j<7;j++)tree((r()-.5)*12,(r()-.5)*12,4+r()*8)
- }else if(['truck','rotor','wind','garden'].includes(id)){
+ }else if(id==='truck'){
+  coach(part,variant)
+ }else if(id==='axle'){
+  axle(part)
+ }else if(['rotor','wind','garden'].includes(id)){
   workshops(id,part,tree,kit,r)
  }else if(id==='road'){
   kit.street(variant)
@@ -133,7 +139,7 @@ function mesh(id,v=0){
  const tag=id+':'+v
  if(!cache.has(tag))cache.set(tag,geometry(id,v))
  const geo=cache.get(tag)
- if((worksIds.has(id)||id==='home'||id==='flat')&&!geo.userData.finish)geo.userData.finish=patina(geo)
+ if((worksIds.has(id)||['home','flat','truck','axle','corn','wheat','flax','cow','hen'].includes(id))&&!geo.userData.finish)geo.userData.finish=patina(geo)
  const o=new T.Mesh(geo,geo.userData.finish||mat)
  o.castShadow=o.receiveShadow=true
  return o
@@ -164,7 +170,7 @@ function locate(o,b){
  o.position.set(p.x,0,p.z);o.rotation.y=b.rot*Math.PI/2
 }
 export function township(world,canopy,close,vehicle,footprint){
- const leaves=[canopy(1),canopy(2),canopy(3)],instances=[]
+ const leaves=[...boulevard(),canopy(1),canopy(2),canopy(3)],instances=[]
  const group=new T.Group(),lines=[],cars=[],blocks=new T.Group()
  world.add(group);group.name="Dawn Borough";group.add(blocks)
  const crowd=streetLife(group)
@@ -292,14 +298,19 @@ export function township(world,canopy,close,vehicle,footprint){
    const route=[]
    for(let a=net.links.get(b);a;a=net.roads.get(a))route.push(point(a.x,a.z))
    if(route.length>3){
-    const car=mesh('truck');blocks.add(car);cars.push({car,route,at:cars.length*3.47})
+    const car=mesh('truck',cars.length%3),path=circuit(route)
+    const wheels=[-1.51,1.53].map(z=>{
+     const wheel=mesh('axle');wheel.position.set(0,.47,z);car.add(wheel);return wheel
+    })
+    blocks.add(car);cars.push({car,path,wheels,at:cars.length*55.52})
    }
   }
-  const foliage=[[],[],[]]
-  for(const item of blocks.children)for(const [x,z,h,r] of item.geometry.userData.trees){
+  const foliage=leaves.map(()=>[])
+  for(const item of blocks.children)for(const [x,z,h,r,far] of item.geometry.userData.trees){
    const v=new T.Vector3(x,0,z).applyQuaternion(item.quaternion).add(item.position)
    const matrix=new T.Matrix4().makeRotationY(r*6).scale(new T.Vector3(h*.86,h,h*.86)).setPosition(v)
-   foliage[r<.35?0:r<.84?1:2].push(matrix)
+   const roll=far?r:Math.abs(Math.sin(v.x*73+v.z*31))**2
+   foliage[(far?3:0)+(roll<.52?0:roll<.94?1:2)].push(matrix)
   }
   foliage.forEach((arr,i)=>{
    if(!arr.length)return
@@ -326,19 +337,18 @@ export function township(world,canopy,close,vehicle,footprint){
   smoke.instanceMatrix.needsUpdate=true
   const dt=Math.max(0,t-lastTime);lastTime=t
   cars.forEach(entry=>{
-   const {car,route}=entry
+   const {car,path,wheels}=entry
    const sin=Math.sin(car.rotation.y),cos=Math.cos(car.rotation.y)
    const crossing=crowd.walkers.some(w=>{
     const dx=w.x-car.position.x,dz=w.z-car.position.z
     const ahead=dx*sin+dz*cos
     return ahead>.1&&ahead<4.34&&Math.abs(dx*cos-dz*sin)<1.77
    })
-   if(!crossing)entry.at+=dt*.29
-   const n=route.length-1,k=entry.at%(n*2),u=k<n?k:2*n-k
-   const index=Math.min(n-1,Math.floor(u)),a=route[index],b=route[index+1],sign=k<n?1:-1
-   const angle=Math.atan2((b.x-a.x)*sign,(b.z-a.z)*sign)
-   car.rotation.y=angle
-   car.position.set(a.x+(b.x-a.x)*(u-index)+Math.cos(angle)*1.46,.27,a.z+(b.z-a.z)*(u-index)-Math.sin(angle)*1.46)
+   if(!crossing)entry.at+=dt*4.64
+   const u=(entry.at/path.getLength())%1,dir=path.getTangentAt(u)
+   car.rotation.y=Math.atan2(dir.x,dir.z)
+   car.position.copy(path.getPointAt(u));car.position.y=.286
+   for(const wheel of wheels)wheel.rotation.x=entry.at/.469
   })
  }
  hint(null)

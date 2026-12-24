@@ -121,8 +121,19 @@ function footprint(){
  }
  return contact.clone()
 }
+// Cull distant ore beds, buildings and rocks as spatial batches in street views.
+function clusters(rows,xz){
+ if(rows.length<360)return [rows]
+ const bins=new Map()
+ for(const row of rows){
+  const [x,z]=xz(row),key=Math.floor(x/640)+32*Math.floor(z/640)
+  if(!bins.has(key))bins.set(key,[])
+  bins.get(key).push(row)
+ }
+ return bins.values()
+}
 function bake(){
- for(let {shape,arr} of Object.values(pieces)){
+ for(let {shape,arr:rows} of Object.values(pieces))for(const arr of clusters(rows,([m])=>[m.elements[12],m.elements[14]])){
  let m=new T.InstancedMesh(shape,(shape===cube||shape===drum)?cladding(new T.MeshLambertMaterial(),true):shape.userData.ore?new T.MeshStandardMaterial({roughness:.41,metalness:.42}):new T.MeshLambertMaterial(),arr.length)
  arr.forEach(([t,c],i)=>{m.setMatrixAt(i,t);m.setColorAt(i,c)});world.add(m);m.receiveShadow=true;m.castShadow=true
  }
@@ -578,12 +589,15 @@ function woodlands(){
  diffuseColor.rgb*=pow(stone/vec3(.51,.414,.328),vec3(1.48))*(.56+crack)*(.39+smoothstep(-.19,.37,rock.y)*.84);
  `)
  }
- let list=rocks.filter(([x,z],i)=>i%4==k&&(Math.abs(z-cross(z))>15||Math.abs(x-river(cross(z)))>55)),mesh=new T.InstancedMesh(geo,mat,list.length)
- list.forEach(([x,z,h,r],i)=>{
+ let list=rocks.filter(([x,z],i)=>i%4==k&&(Math.abs(z-cross(z))>15||Math.abs(x-river(cross(z)))>55))
+ for(const chunk of clusters(list,row=>row)){
+ const mesh=new T.InstancedMesh(geo,mat,chunk.length)
+ chunk.forEach(([x,z,h,r],i)=>{
  let m=new T.Matrix4().makeRotationY(r*6.28);m.scale(new V(h*1.53,h*(.76+r*.91),h*1.15));m.setPosition(x,elevation(x,z)-h*.129-.29,z)
  mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(biome[ix(x,z)]<-.55?0x656971:biome[ix(x,z)]>.58?0xb46941:r<.43?0x93897c:0x66615b))
  })
  mesh.receiveShadow=mesh.castShadow=true;world.add(mesh)
+ }
  }
 }
 function beam(a,b,width,color,depth=width){
@@ -1615,9 +1629,42 @@ function fight(dt){
  effects=effects.filter(p=>p.life>0)
 }
 
+// Render a fresh 16:9 frame at native UHD, without the HUD or selection overlay.
+function photo(){
+ const size=gpu.getSize(new T.Vector2()),ratio=gpu.getPixelRatio()
+ const shot=cam.clone(),shadow=sun.shadow
+ shot.right=shot.top*16/9;shot.left=-shot.right;shot.updateProjectionMatrix()
+ try{
+  sun.shadow=shadow.clone()
+  sun.shadow.mapSize.setScalar(3072)
+  gpu.setDrawingBufferSize(3840,2160,1)
+  if(cv.width!==3840||gpu.getContext().drawingBufferWidth!==3840)throw Error('UHD')
+  atmosphere();gpu.render(world,shot)
+  cv.toBlob(blob=>{
+   if(!blob)return say('无法导出照片')
+   const link=document.createElement('a')
+   link.href=URL.createObjectURL(blob);link.download='曙光新城-'+Date.now()+'.png'
+   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  },'image/png')
+ }catch(e){say('4K 拍照失败，请检查显卡和浏览器支持')}
+ finally{
+  if(sun.shadow!==shadow)sun.shadow.dispose()
+  sun.shadow=shadow;gpu.setDrawingBufferSize(size.x,size.y,ratio);dirty=true
+ }
+}
+let ultra=false
+function quality(){
+ ultra=!ultra
+ resize()
+ return ultra
+}
 function resize(){
  W=Math.max(1,innerWidth-$('rail').offsetWidth);H=innerHeight
- gpu.setPixelRatio(Math.min(1.25,devicePixelRatio));gpu.setSize(W,H)
+ // Keep the UI at CSS resolution. Limit supersampling by both dimensions
+ // and total pixels so portrait and ultra-wide windows stay within budget.
+ const ratio=ultra?Math.min(4,Math.sqrt(3840*2160/(W*H)),gpu.capabilities.maxTextureSize/Math.max(W,H)):Math.min(1.25,devicePixelRatio)
+ gpu.setDrawingBufferSize(W,H,ratio)
+ cv.style.width=W+'px';cv.style.height=H+'px'
  fg.width=W;fg.height=H;camera()
 }
 function camera(){
@@ -1628,6 +1675,7 @@ function camera(){
  let span=Math.max(26,scale*Math.max(1.12,W/H*.66))
  sun.position.set(cx-224,207,cz+168);sun.target.position.set(cx,0,cz)
  Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,far:850})
+ sun.shadow.bias=scale<75?-.000055:-.00016;sun.shadow.normalBias=scale<75?.029:.058
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.autoUpdate=scale<545;sun.castShadow=scale<545;dirty=true
 }
 function screen(p,y=0){
@@ -1648,7 +1696,7 @@ function moveCamera(dx,dz){
  cz=clamp(cz-dx*Math.sin(az)+dz*Math.cos(az),-2940,2940);camera()
 }
 function zoom(k){
- scale=clamp(scale*k,viewing=="tank"?8:15,Math.max(7650,10800*H/W));overview=false;camera()
+ scale=clamp(scale*k,viewing=="tank"?8:city?.active?9:15,Math.max(7650,10800*H/W));overview=false;camera()
 }
 function square(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
@@ -1922,7 +1970,7 @@ function unlockSound(){
  try{audio??=new AudioContext();audio.resume()}catch{}
 }
 function createTown(){
- city=homeland({thumbs,vehicle,footprint,world,gpu,canopy,close:()=>scale<330&&Math.abs(cx+3696)<550&&Math.abs(cz-1296)<550,reset:resetCamera,notify:say,refresh:()=>dirty=true,
+ city=homeland({quality,photo,thumbs,vehicle,footprint,world,gpu,canopy,close:()=>scale<330&&Math.abs(cx+3696)<550&&Math.abs(cz-1296)<550,reset:resetCamera,notify:say,refresh:()=>dirty=true,
   launch:begin,checkpoint,checkBattle,restoreBattle,
   controls:i=>forts[i].team===0,
   tradeSite:(i,paused)=>{

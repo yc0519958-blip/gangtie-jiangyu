@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {flags,masonry,boards} from './oldtown.mjs'
 const stone=0xb19e81,cream=0xe8d0a7,oak=0x70422e,iron=0x273533,turquoise=0x388c95,brick=0xa55332
+const petal=new T.IcosahedronGeometry(.5,0)
 const cube=new T.BoxGeometry(),drum=new T.CylinderGeometry(.5,.5,1,24),tower=new T.CylinderGeometry(.277,.5,1,20),tip=new T.ConeGeometry(.5,1,16),round=new T.SphereGeometry(.5,12,9)
 export function workshops(id,part,tree,kit,r){
  const {barrel,arch,lantern,bench}=kit
@@ -40,7 +41,16 @@ export function workshops(id,part,tree,kit,r){
    const x=s*5.25,z=v*5.25
    slab(x,.33,z,4.31,.35,4.3,cream)
    slab(x,.58,z,3.9,.32,3.9,0x577034)
-   for(let j=0;j<32;j++)part(x+(r()-.5)*3.2,.79+r()*.21,z+(r()-.5)*3.2,.56,.49,.56,[0xb92d33,0xf4d597,0xd77b25,0x668729][j%4],round)
+   for(let j=0;j<36;j++){
+    const u=x+(j%6-2.5)*.589+(r()-.5)*.133,f=z+(Math.floor(j/6)-2.5)*.589+(r()-.5)*.133
+    const y=.928+r()*.234,c=[0xca4431,0xffe7bf,0xf2a937][Math.floor(j/12)]
+    part(u,y-.173,f,.828,.589,.789,j%2?0x427436:0x5e862d,petal,j)
+    for(let i=0;i<3;i++){
+     const a=i*2.094+j
+     part(u+.145*Math.sin(a),y+.121,f+.145*Math.cos(a),.263,.238,.258,c,petal,a)
+    }
+    part(u,y+.194,f,.153,.169,.151,0xffb232,petal)
+   }
    if(s===v)tree(x,z,5.31);else lantern(x,z)
   }
   bench(-6,0,Math.PI/2);bench(6,0,-Math.PI/2)
@@ -53,26 +63,6 @@ export function workshops(id,part,tree,kit,r){
    }
   }
   part(0,3.99,0,.78,.78,.78,0xb28543,round)
- }else if(id==='truck'){
-  slab(0,.7,0,1.78,.34,4.63,iron)
-  slab(0,1,1.34,1.72,.63,1.89,0x713728)
-  slab(0,1.34,1.93,1.15,.56,.97,0x894435)
-  slab(0,1.33,2.46,1.11,.6,.11,iron)
-  for(let n=-3;n<=3;n++)slab(n*.136,1.32,2.53,.042,.5,.04,stone)
-  slab(0,1.83,.982,1.7,1.22,.912,0x293e48)
-  slab(0,2.48,.938,1.97,.18,1.24,oak)
-  for(let j=0;j<4;j++)slab(0,1+j*.241,-.96,1.96,.192,2.76,0x955a32,boards)
-  for(let x of [-.85,.85]){
-   for(let z of [-1.55,1.43]){
-    part(x,.46,z,.28,.92,.92,0x241d19,drum,1.57)
-    part(x*1.174,.46,z,.1,.56,.56,oak,drum,1.57)
-    part(x*1.24,.46,z,.13,.24,.24,stone,drum,1.57)
-   }
-   for(let z of [.48,1.47])slab(x,1.78,z,.132,1.51,.14,0x823c2a)
-   part(x*.79,1.27,2.26,.3,.3,.3,0xffc757,round)
-   for(let z of [-2,-.86,.22])barrel(x*.61,1.87,z-.22,.87,.93,0xbc9559)
-   for(let z of [-2.23,-1,.25])slab(x*1.16,1.33,z,.091,1.08,.132,iron)
-  }
  }
 }
 

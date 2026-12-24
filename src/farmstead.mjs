@@ -11,6 +11,7 @@ const glass=0x214855,red=0xbb432a,straw=0xf7be59
 // A loft is a single closed prism; the four roof planes follow its section.
 const profile=[[-4,0],[-2.72,2.49],[0,3.77],[2.72,2.49],[4,0]]
 const section=new T.Shape(profile.map(p=>new T.Vector2(...p)))
+const henGable=new T.ExtrudeGeometry(new T.Shape().moveTo(-.5,0).lineTo(.5,0).lineTo(0,1).closePath(),{depth:1,bevelEnabled:false}).translate(0,0,-.5)
 const loft=new T.ExtrudeGeometry(section,{depth:1,bevelEnabled:false}).translate(0,0,-.5)
 
 export function farmstead(id,a,part,tree,r,plant){
@@ -82,8 +83,16 @@ export function farmstead(id,a,part,tree,r,plant){
   }
   for(const s of [-1,1]){
    block(-1.8,4,-4.3+s*1.06,6.45,.27,2.62,copper,slates,0,s*.55)
-   for(const x of [-4.56,.96])beam(x,4,-4.3,0,1.56,.14,ivory,1.37)
+
   }
+  for(const s of [-1,1]){
+   const side=-1.8+2.803*s
+   part(side,3.375,-4.3,3.44,1.043,.144,red,henGable,0,0,Math.PI/2)
+   block(side,3.326,-4.3,.22,.172,3.718,ivory)
+   for(let j=-1;j<=1;j++)block(side+s*.12,3.729,-4.3+j*.292,.136,.426,.155,iron)
+   for(let j=-3;j<=3;j++)block(-1.8+j*.883,4.141,-4.3+s*1.06,.082,.089,2.627,iron,7,0,s*.55)
+  }
+  block(-1.8,4.767,-4.3,6.598,.165,.255,iron)
   round(3.49,.73,-2.34,1.63,.64,honey)
   round(3.49,1.29,-2.34,1.54,.61,straw,cone)
   tree(5,-5,5)
@@ -112,17 +121,35 @@ export function farmstead(id,a,part,tree,r,plant){
    for(let j=-1.5;j<=1.5;j++){
     const v=z+j*1.93
     block(side,2.97,v,.23,1.97,1.54,ivory)
-    block(side+s*.12,2.97,v,.12,1.68,1.28,glass)
+    block(side+s*.12,2.97,v,.12,1.68,1.28,glass,8)
     block(side+s*.2,2.97,v,.09,.09,1.36,ivory)
     block(side+s*.2,2.97,v,.09,1.72,.082,ivory)
     block(side+s*.22,2.06,v,.31,.15,1.62,honey)
    }
+   for(let j=-4;j<=4;j++){
+    const v=z+j*.93
+    block(side+s*.19,4.61,v,.504,.24,.149,oak)
+    block(side+s*.28,4.476,v,.122,.476,.132,honey,0,-s*.72)
+   }
+   // Downspouts, eaves and a pulley projecting above the loft doors.
+   for(const k of [-1,1]){
+    round(side+s*.208,2.641,z+k*3.768,.144,4.485,iron)
+    for(const y of [1.25,3.76])round(side+s*.208,y,z+k*3.768,.195,.089,honey)
+   }
+   block(x,7.732,front+s*.456,.184,.238,1.713,oak,boards)
+   for(const k of [-1,1]){
+    beam(x+k*.956,7.275,front+s*.13,1.91,-k*.883,.12,ivory)
+    block(x+k*1.928,7.015,front+s*.145,.134,1.418,.149,ivory)
+   }
+   part(x,7.451,front+s*1.112,.533,.171,.533,iron,drum,Math.PI/2)
+   block(x,6.671,front+s*1.33,.058,1.552,.058,honey)
+   part(x,5.878,front+s*1.33,.269,.272,.279,iron,tuft)
    block(side,4.83,z,.38,.24,8.52,iron)
    block(x,4.82,front,8.28,.28,.24,ivory)
    block(x,2.36,front,4.62,4.06,.19,iron)
    block(x,4.42,front+s*.18,5.1,.16,.22,iron)
    block(x,6.12,front,2.31,1.96,.24,ivory)
-   block(x,6.12,front+s*.15,2.02,1.65,.14,glass)
+   block(x,6.12,front+s*.15,2.02,1.65,.14,glass,8)
    for(let j=-1;j<=1;j++)block(x+j*.5,6.13,front+s*.26,.088,1.67,.09,ivory)
    block(x,6.12,front+s*.26,2.09,.11,.09,ivory)
    block(x,5.19,front+s*.26,2.62,.19,.73,oak)
@@ -132,13 +159,28 @@ export function farmstead(id,a,part,tree,r,plant){
     block(u,2.24,front+s*.11,2.04,3.69,.18,cow?0x7b4026:0x872b21,boards)
     for(const k of [-1,1])beam(u,2.24,front+s*.24,1.83,k*3.42,.143,ivory,.1)
     for(const k of [0,2.09])block(x+j*k,2.25,front+s*.24,.17,3.93,.12,ivory)
+    for(const h of [1.034,3.464]){
+     block(x+j*1.738,h,front+s*.339,.81,.124,.096,iron,7)
+     block(x+j*2.157,h,front+s*.34,.132,.284,.144,iron,7)
+    }
+    block(x+j*.235,2.192,front+s*.372,.083,.449,.112,honey,7)
     block(x+j*2.84,3.8,front+s*.24,.32,.58,.32,0xffbd45)
+    block(x+j*2.84,3.485,front+s*.24,.399,.092,.401,iron)
     block(x+j*2.84,4.14,front+s*.24,.47,.12,.47,iron)
     beam(x+j*2.15,6.11,front+s*.14,1.51,j*2.04,.124,ivory)
    }
   }
   // Vented roof lantern with a copper cap and a brass weathervane.
   block(x,9.16,z,1.81,1.72,1.81,ivory)
+  if(cow||corn){
+   for(const s of [-1,1]){
+    const v=z+s*2.69
+    round(x,9.188,v,1.245,1.05,ivory)
+    for(let i=0;i<3;i++)round(x,9.026+i*.223,v,1.305,.118,iron)
+    round(x,10.121,v,1.878,.937,cow?slate:copper,cone)
+    round(x,10.648,v,.16,.368,honey)
+   }
+  }
   for(const s of [-1,1]){
    block(x,9.39,z+s*.92,1.32,.91,.088,iron)
    block(x+s*.92,9.39,z,.088,.91,1.32,iron)
@@ -166,6 +208,10 @@ export function farmstead(id,a,part,tree,r,plant){
   round(x,7.64,z,4.26,.74,corn?copper:red)
   round(x,8.32,z,4.63,.23,iron)
   round(x,9.23,z,4.74,1.82,slate,cone)
+  for(let j=0;j<16;j++){
+   const a=j*Math.PI/8
+   block(x+1.182*Math.sin(a),9.247,z+1.182*Math.cos(a),.056,.085,2.988,iron,7,0,.653,a)
+  }
   round(x,10.29,z,.86,.61,ivory)
   round(x,10.72,z,1.16,.39,iron,cone)
   for(const s of [-1,1])block(x+s*.36,4.52,z+2.18,.09,8.09,.11,iron)
@@ -191,13 +237,17 @@ export function farmstead(id,a,part,tree,r,plant){
   const x=-3.73,z=-3.36,paint=corn?0xbb3e28:0x387044
   block(x,1.06,z,3.59,.63,1.51,iron)
   block(x+.72,1.64,z,2.13,.85,1.49,paint)
-  block(x-.88,2.16,z,1.53,1.77,1.77,glass)
+  block(x-.88,2.16,z,1.53,1.77,1.77,glass,8)
   block(x-.88,3.11,z,1.94,.22,2.11,ivory)
   for(const j of [-1,1]){
    for(const k of [-1,1])block(x-.88+k*.77,2.16,z+j*.89,.11,1.84,.11,paint)
    block(x-.88,1.99,z+j*1.14,1.99,.19,.71,paint)
    for(const k of [-1,1]){
     const w=k<0?1.67:1.02
+    for(let n=0;n<16;n++){
+     const a=n*Math.PI/8
+     block(x+.14+k*1.14+w*.493*Math.cos(a),.36+w*.5+w*.493*Math.sin(a),z+j*1.07,.088,.115,.551,0x252624,0,a)
+    }
     for(const [off,diam,t,c] of [[1.07,w,.52,iron],[1.36,w*.62,.12,straw],[1.44,w*.29,.16,oak]])
      part(x+.14+k*1.14,.36+w*.5,z+j*off,diam,t,diam,c,drum,0,Math.PI/2)
    }

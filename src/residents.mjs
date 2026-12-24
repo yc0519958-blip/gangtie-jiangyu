@@ -115,8 +115,26 @@ export function streetLife(group){
   mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;meshes.push(mesh);group.add(mesh)
   return mesh
  }
- const head=batch(sphere,4),skinDetails=batch(sphere,4),face=batch(sphere,4),coat=batch(taper(.56,.41)),skirt=batch(taper(.256,.56)),arm=batch(drum,4),leg=batch(drum,4),shoe=batch(sphere,2)
- const hat=batch(drum,2),extras=batch(new T.BoxGeometry(),5),basket=batch(taper(.55,.42)),band=batch(drum,2)
+ // Tailored silhouettes with rounded shoulders, hems and stitched cuffs.
+ const profile=(points,folds=false)=>{
+  const geo=new T.LatheGeometry(points.map(([y,r])=>new T.Vector2(r,y)),folds?32:14)
+  if(folds){
+   const p=geo.attributes.position
+   for(let i=0;i<p.count;i++){
+    const scale=1+(.5-p.getY(i))*.058*Math.cos(Math.atan2(p.getX(i),p.getZ(i))*16)
+    p.setXYZ(i,p.getX(i)*scale,p.getY(i),p.getZ(i)*scale)
+   }
+   geo.computeVertexNormals()
+  }
+  return geo
+ }
+ const tailored=profile([[-.5,0],[-.5,.48],[-.45,.49],[-.2,.421],[.3,.57],[.405,.55],[.49,.36],[.5,0]])
+ const pleats=profile([[-.5,.49],[-.49,.558],[-.42,.55],[.16,.355],[.4,.306],[.5,.252]],true)
+ const sleeve=profile([[-.5,0],[-.46,.422],[-.035,.49],[.31,.548],[.44,.391],[.5,0]])
+ const trim=batch(new T.BoxGeometry(),13),buttons=batch(new T.IcosahedronGeometry(.5,1),7)
+ const brim=batch(profile([[-.5,0],[-.49,.5],[-.26,.47],[.43,.443],[.49,.399],[.5,0]]))
+ const head=batch(sphere,4),skinDetails=batch(sphere,4),face=batch(sphere,4),coat=batch(tailored),skirt=batch(pleats),arm=batch(sleeve,4),leg=batch(drum,4),shoe=batch(sphere,2)
+ const hat=batch(drum,2),extras=batch(new T.BoxGeometry(),5),basket=batch(taper(.55,.42)),band=batch(drum,6)
  const skins=[0xe9b289,0xc58b62,0x8f5533,0xe5ab79,0xc58d6b],jackets=[0x303845,0x81442e,0x455f64,0x22384e,0x623b2c,0x383b30]
  const dresses=[0xac3933,0x416f6c,0x895332,0x946435,0x5a4060,0x2b6180]
  const black=0x221e1c,paper=0xf4e2c2
@@ -136,32 +154,45 @@ export function streetLife(group){
   const bob=Math.abs(Math.sin(stride))*.045*amp
   walkers.push({x,z})
   const woman=i%5===1||i%7===2,suit=woman?dresses[(i+Math.floor(i/6))%6]:jackets[(i+Math.floor(i/3))%6],worker=r.work||i%4===0
+  const workshirt=[0xe1c89e,0x739492,0xd8b18b,0x9db1bb,0xcd9a64][(i+Math.floor(i/4))%5]
   const skin=skins[i%5],h=1.04+(i*11%13)*.012
   agent.position.set(x,.293,z);agent.scale.setScalar(h)
   const waiting=Math.max(0,u%period-len/speed)
   agent.rotation.y=theta+(dir<0?Math.PI:0)+Math.PI*Math.min(1,Math.max(0,waiting-1.21)/.6)
   agent.updateMatrix()
   const hips=.89+bob
-  if(woman)put(skirt,0,.598+bob, .018,.718,.893,.688,suit,.068*amp*Math.sin(stride))
-  put(coat,0,hips+.329,0,.44,.632,.34,worker?0xe1c89e:suit,.055)
+  if(woman)put(skirt,0,.598+bob, .018,.718,.893,.763,suit)
+  put(coat,0,hips+.329,0,.44,.632,.34,worker?workshirt:suit,.055)
   put(band,0,hips+.125,0,.398,.068,.33,black)
   put(extras,0,hips+.364,.163,.224,.459,.063,worker?0x715446:paper)
   put(extras,0,hips+.562,.212,.099,.126,.04,worker?0x993a28:black)
   if(worker)for(const s of [-1,1])put(extras,s*.109,hips+.478,.161,.046,.338,.072,0x4a352a,0,s*-.123)
+  const leather=0x69391f,accent=woman?0xffdfa1:worker?0x914130:0xd9af68
+  put(band,0,hips+.617,.02,.275,.108,.253,worker?0x98432b:paper)
+  for(let j=0;j<3;j++)put(buttons,0,hips+.227+j*.097,.204,.033,.034,.026,accent)
+  if(!woman&&i%3===0){
+   put(trim,0,hips+.36,-.178,.067,.747,.041,leather,0,-.62)
+   put(trim,.228,hips+.119,-.141,.278,.241,.149,leather)
+   put(trim,.228,hips+.159,-.225,.299,.125,.028,0x975330)
+   put(trim,.228,hips+.112,-.244,.046,.063,.013,accent)
+  }
+  if(woman)put(band,0,.179+bob,.018,.863,.033,.907,accent)
   put(head,0,hips+.804,.038,.321,.394,.344,skin)
   put(head,0,hips+.877,-.024,.342,.313,.339,i%2?0x473123:0x6e4125)
   put(head,0,hips+.796,.201,.072,.1,.078,skin)
   if(woman)put(head,0,hips+.763,-.162,.233,.195,.161,0x623d26)
   const hatColor=woman?(i%2?0xeaca82:suit):worker?(i%2?0x68432c:0x837862):0x282328
   put(hat,0,hips+.936,.034,woman?.67:worker?.494:.478,.043,woman?.646:.474,hatColor)
-  put(hat,0,hips+1.011,.02,.365,worker||woman?.15:.263,.389,hatColor)
+  put(brim,0,hips+1.011,.02,.365,worker||woman?.15:.263,.389,hatColor)
   put(band,0,hips+.987,.023,.371,.057,.404,woman?suit:0x4b3124)
   for(const s of [-1,1]){
+   if(!worker)put(trim,s*.108,hips+.454,.185,.073,.313,.04,woman?paper:suit,0,-s*.336)
+   put(trim,s*.065,hips+.861,.176,.063,.013,.034,0x563423,0,-s*.083)
    put(face,s*.068,hips+.827,.19,.046,.044,.023,black)
    put(face,s*.052,hips+.737,.199,.104,.027,.021,!woman&&i%2?black:0x94452d)
    put(skinDetails,s*.152,hips+.786,.028,.068,.105,.074,skin)
-   const phase=stride+(s===1?0:Math.PI),swing=Math.sin(phase)*.565*amp
-   const thigh=swing-.104*amp,knee=thigh+amp*(.12+.71*Math.max(0,-Math.cos(phase)))
+   const phase=stride+(s===1?0:Math.PI),swing=Math.sin(phase)*(woman?.359:.565)*amp
+   const thigh=swing-.104*amp,knee=thigh+amp*(.12+(woman?.42:.71)*Math.max(0,-Math.cos(phase)))
    const kY=hips-.408*Math.cos(thigh),kZ=-.408*Math.sin(thigh)
    const footY=kY-.409*Math.cos(knee),footZ=kZ-.409*Math.sin(knee)
    if(!woman)put(leg,s*.109,(hips+kY)*.5,kZ*.5,.183,.46,.199,black,thigh)
@@ -170,10 +201,15 @@ export function streetLife(group){
    const carry=woman&&s===1,upper=carry?-.15:-swing*.81,lower=carry?-1.3:upper-.32
    const y=hips+.555,elbow=y-.309*Math.cos(upper),ez=-.309*Math.sin(upper)
    const hand=elbow-.306*Math.cos(lower),hz=ez-.306*Math.sin(lower)
-   put(arm,s*.265,(elbow+y)/2,ez/2,.143,.366,.159,worker?paper:suit,upper)
+   put(arm,s*.265,(elbow+y)/2,ez/2,.143,.366,.159,worker?workshirt:suit,upper)
    put(arm,s*.265,(hand+elbow)/2,(hz+ez)/2,.112,.343,.128,worker?skin:suit,lower)
    put(skinDetails,s*.265,hand-.051,hz,.132,.159,.129,skin)
-   if(carry)put(basket,s*.316,hand-.162,hz,.332,.262,.361,0xb67f3d)
+   put(band,s*.265,hand+.028*Math.cos(lower),hz+.028*Math.sin(lower),.135,.061,.143,worker?leather:paper,lower)
+   if(carry){
+    put(basket,s*.316,hand-.162,hz,.332,.262,.361,0xb67f3d)
+    put(band,.316,hand-.056,hz,.387,.039,.413,leather)
+    for(let j=0;j<4;j++)put(buttons,.317+.086*(j%2?1:-1),hand-.041,hz+.085*(j<2?1:-1),.156,.143,.142,j%3?0xbc3522:0xe3a32f)
+   }
   }
  }
  function animate(t,pop,visible){
