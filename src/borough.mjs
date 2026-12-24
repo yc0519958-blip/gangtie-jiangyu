@@ -1,9 +1,10 @@
 import {residence} from './residences.mjs'
 import {crops} from './economy.mjs'
-import {beds,grow} from './harvest.mjs'
+import {farmstead} from './farmstead.mjs'
+import {grow} from './harvest.mjs'
 import {district,worksIds} from './industrial.mjs'
 import {patina} from './patina.mjs'
-import {workshops,livestock} from './crafts.mjs'
+import {workshops} from './crafts.mjs'
 import {streetKit,surfacing,masonry,flags,boards} from './oldtown.mjs'
 import {streetLife} from './residents.mjs'
 import * as T from 'three'
@@ -101,80 +102,7 @@ export function geometry(id,variant){
  }else if(['hall','market','tailor','loom','bakery'].includes(id)){
   kit.building(id,variant)
  }else if(['wheat','corn','flax','veg','cow','hen'].includes(id)){
-  const big=w===2,animal=id==='cow'||id==='hen'
-  part(0,.18,0,2*a-.29,.24,2*b-.29,animal?0x839143:0x86603b)
-  for(let s of [-1,1]){
-   for(let i=-a+1;i<a;i+=3){
-    part(i,.89,(a-.62)*s,.19,1.4,.19,cream);part((a-.62)*s,.89,i,.19,1.4,.19,cream)
-   }
-   for(let y of [.74,1.31]){
-    part(0,y,(a-.62)*s,2*a-.8,.12,.14,cream)
-    part((a-.62)*s,y,0,.14,.12,2*a-.8,cream)
-   }
-  }
-  if(big){
-   const colour=id==='cow'?0x7f4031:id==='corn'?0xc08b46:id==='flax'?0xc4ab80:brick
-   shed(-9,-9,8,8,5,colour,id==='corn'||id==='flax'?tile:slate);silo(-2,-10,7,4,trim)
-   for(let s of [-1,1]){
-    part(-9,4.78,-9+s*4.11,8.37,.31,.42,cream)
-    for(let i of [-1,1])part(-9+i*3.8,2.59,-9+s*4.17,.24,4.63,.28,trim)
-    part(-9,2.33,-13.17,3.72,3.99,.21,0x68351f,cube,0,0,0,5)
-    part(-9,2.33,-13.34,.19,3.99,.18,cream)
-    part(-9+s*.88,2.33,-13.33,.19,4.13,.18,cream,cube,s*.39)
-    part(-9+s*1.85,2.33,-13.31,.19,4.13,.18,cream)
-   }
-   part(-9,7.7,-9,1.76,1.73,1.57,cream)
-   for(let j of [-1,1]){
-    part(-9,7.98,-9+j*.813,1.29,.82,.11,dark)
-    for(let k=0;k<3;k++)part(-9,7.69+k*.24,-9+j*.9,1.31,.085,.11,cream)
-   }
-   kit.roof(-9,8.52,-9,2.14,2.03,.87,0x873a26)
-   part(-9,9.89,-9,.097,1.18,.097,dark)
-   part(-9.28,10.29,-9,.86,.32,.096,amber)
-   for(let j=0;j<8;j++){
-    const v=j*Math.PI/4
-    part(-2+2.01*Math.sin(v),3.71,-10+2.01*Math.cos(v),.099,6.77,.105,steel)
-   }
-   part(-2,7.1,-10,4.26,.18,4.26,dark,cylinder)
-   part(-2,8.69,-10,.59,.54,.59,steel,cylinder)
-   part(-2,8.99,-10,.83,.16,.83,dark,cylinder)
-   for(let j of [-1,1]){
-    part(-6.58+j*.62,2,-3+.91,.086,1.48,.137,cream)
-    part(-6.58+j*.62,2,-3-.91,.086,1.48,.137,cream)
-    part(-4.1,1.49,-3+j*.56,.13,.21,.19,amber)
-   }
-   part(-4.06,1.25,-3,.18,.63,.83,dark)
-   for(let j=0;j<4;j++)part(-3.95,1.03+j*.141,-3,.02,.052,.821,steel)
-   part(-4.71,2.02,-3,.141,1.01,.141,dark,cylinder)
-   if(animal){
-    for(let i=0;i<180;i++){
-     const x=r()*28-14,z=r()*26-12
-     if(x<1&&z<0)continue
-     part(x,.302,z,1.13+r()*1.6,.04,.72+r(),i%2?0x839640:0x7b8835,bush)
-    }
-    for(let i=0;i<2;i++){
-     const x=4.21+i*5.26
-     part(x,.67,-8,4.54,.72,1.36,0x604832)
-     part(x,1.04,-8,4.21,.081,1.1,i?0xaf8a43:0x557c80)
-    }
-   }
-   tree(-14.32,-3.78,5.24);tree(14.59,13,5.6)
-  }else if(animal)shed(-2,-3,6,5,3,cream,tile)
-  if(big){
-   part(-6,1,-3,2.3,1.15,2,0x4b773b)
-   part(-6.6,1.92,-3,1.38,1.34,1.84,glass);part(-6.6,2.72,-3,1.58,.22,2.04,trim)
-   part(-4.9,1.28,-3,1.56,.81,1.62,0x4b773b)
-   for(let i of [-1,1])for(let j of [-1,1]){
-    const w=i===1?.93:1.63
-    part(-5.9+i,.37+w*.5,-3+j*.97,w,.48,w,dark,cylinder,0,1.57)
-    part(-5.9+i,.37+w*.5,-3+j*1.23,w*.57,.15,w*.57,amber,cylinder,0,1.57)
-   }
-  }
-  if(animal){
-   livestock(part,big,r)
-  }else{
-   beds(id,part,r,v=>crop=v)
-  }
+  farmstead(id,a,part,tree,r,v=>crop=v)
  }else{
   part(0,.16,0,2*a-.24,.29,2*b-.24,0x918d7e,cube,0,0,0,flags)
   for(let s of [-1,1])part(0,.32,(b-.49)*s,a*2-.93,.1,.15,amber)
