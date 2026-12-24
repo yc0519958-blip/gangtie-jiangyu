@@ -14,7 +14,7 @@ export function axle(part){
  }
 }
 export function coach(part,style){
- const paint=[0x913926,0x1d605c,0x365071][style],wood=0xa05a30
+ const paint=[0x913926,0x1d605c,0x365071,0xc97c21,0xbc3020,0x347e78,0x25415a][style],wood=0xa05a30
  const box=(x,y,z,w,h,d,c,m=0,rx=0)=>part(x,y,z,w,h,d,c,undefined,0,rx,0,m)
  const curve=(x,y,z,w,h,d,c)=>part(x,y,z,w,h,d,c,enamel,0,0,0,7)
  const lamp=(x,y,z,w,d,c,m)=>part(x,y,z,w,d,w,c,disc,0,Math.PI/2,0,m)
@@ -48,7 +48,24 @@ export function coach(part,style){
   lamp(.824*s,1.277,2.498,.298,.045,cream,11)
   lamp(.781*s,.798,-2.359,.17,.084,0xd62f17,0)
  }
- if(style===1){
+ if(style===3){
+  box(0,.84,-1.23,1.83,.26,2.28,black,7)
+  lamp(0,1.67,-1.25,1.738,2.165,0xe9c179,7)
+  for(const z of [-2.297,-1.23,-.26])lamp(0,1.67,z,1.794,.116,paint,7)
+  box(0,2.557,-1.27,.553,.173,.56,black,7)
+ }else if(style===1||style>=4){
+  if(style>=4){
+   const mark=style===5?0x187766:paint
+   for(const s of [-1,1]){
+    box(.993*s,1.837,-1.252,.063,.166,.646,mark)
+    box(.994*s,1.837,-1.252,.061,.646,.166,mark)
+   }
+   box(0,2.526,.433,.957,.181,.298,style===4?0xf24819:0x3597dd)
+   if(style===4){
+    for(const s of [-1,1])box(s*.312,2.667,-1.13,.083,.094,2.67,chrome)
+    for(let i=0;i<8;i++)box(0,2.674,-2.345+i*.34,.664,.073,.083,chrome)
+   }
+  }
   curve(0,1.59,-1.26,1.924,1.829,2.239,cream)
   curve(0,2.468,-1.26,2.063,.194,2.316,paint)
   for(const s of [-1,1]){

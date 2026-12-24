@@ -388,3 +388,21 @@ header strong{white-space:nowrap}
 
 #townUI #views #ultra[aria-pressed=true]{background:#f2cf88;color:#172923;border-color:#ffe4a6}
 #townUI #yardPanel #yardPhoto{margin-bottom:8px}
+
+#townUI #townTabs #tab10,#townUI #utilityDemo{color:#ffdf9e;border-color:#c49f63;background:#453728}
+#municipal{grid-column:1/-1;font-size:12px;line-height:1.65;color:#dce5de;padding-bottom:5px}
+#municipal .pressure,#municipal .zones{display:flex;gap:5px;margin:7px 0}
+#municipal .pressure div,#municipal .zones button{flex:1;text-align:center;background:#0c2021;padding:5px;border-radius:4px}
+#municipal .pressure b,#municipal .zones b{display:block;color:#93e7cd;font-size:15px}
+#municipal .pressure b{font-size:20px}
+#municipal .pressure small,#coverageNote{color:#bdd2c7;font-size:12px}
+#townUI #municipal .zones button[aria-pressed=true]{border-color:#f0c885;background:#30534b}
+#municipal details{color:#d8ccae;margin-top:5px}
+#municipal summary{cursor:pointer;color:#f6d28e}
+#emergency{border-top:1px solid #ffffff26;margin-top:7px;padding-top:6px}
+#municipal strong,#incidentBar #locateEvent{color:#ffb083}
+#townUI #trackLoad,#townUI #utilityDemo,#townUI #incidentBar button{font-size:13px;padding:6px}
+#townUI #trackLoad{margin-top:5px}
+#incidentBar{border-left:3px solid #d57545;background:#4a2923;padding:4px;margin:5px 0}
+#townUI #incidentBar button{background:transparent;border:none;box-shadow:none}
+#townUI #incidentBar #relief{color:#ffe2ac}
