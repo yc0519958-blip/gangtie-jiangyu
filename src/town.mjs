@@ -279,7 +279,7 @@ export function cycle(t,net){
  t.staff.tech=Math.min(t.staff.tech,t.pop-t.staff.eng)
  const tax=Math.round(t.pop*.6*(1+a.life.bonus/100)*(1+.2*Math.min(3,a.count('hall')))*[1,1.3,.8][t.policy]*(fed?1:.5))
  let trade=0,maintenance=0
- const notices=new Map()
+ const notices=new Map(),shipments=new Set()
  // Schools and assembly run after the suppliers regardless of placement order.
  const order=b=>productionOrder(b,t)
  for(const b of [...t.plots].sort((u,v)=>order(u)-order(v))){
@@ -288,7 +288,10 @@ export function cycle(t,net){
   maintenance+=Math.ceil(c.cost/330)*b.lv
   if(crops[b.id]){
    b.phase??=phaseOf(b)
-   fieldStep(b,t,a,notices);continue
+   const product=Object.keys(c.make)[0],before=s[product]
+   fieldStep(b,t,a,notices)
+   if(s[product]>before)shipments.add(b)
+   continue
   }
   if(training[b.id]){teach(b,t,a,notices);continue}
   const n=b.lv*(t.policy===2&&c.category===3&&t.turn%2===1?2:1)
@@ -313,13 +316,14 @@ export function cycle(t,net){
    pay(t,c.use||{})
    if(b.id==='cow'||b.id==='hen')s.compost=Math.min(a.limits.compost,s.compost+(b.id==='cow'?2:1))
    for(const [k,v] of Object.entries(c.make||{}))s[k]+=v
+   if(c.make||c.cash)shipments.add(b)
    trade+=c.cash||0
   }
  }
  const profit=tax+trade-maintenance
  t.money=Math.max(0,t.money+profit);t.turn++
  if(t.ledger&&t.turn%seasonLength===0)t.ledger.done.fill(0)
- return {profit,tax,trade,maintenance,fed,notices}
+ return {profit,tax,trade,maintenance,fed,notices,shipments}
 }
 export const goals=[
  ['home',7,'增建一栋花园洋房'],['veg',2,'开辟第二座菜园'],['mine',1,'开发铁矿'],['mill',1,'冶炼钢铁'],['food',1,'加工军粮'],['camp',1,'训练预备兵'],['tank',1,'建装甲生产线，造首辆坦克'],['army',1,'建立前线补给']

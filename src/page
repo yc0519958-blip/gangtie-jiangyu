@@ -88,5 +88,5 @@ button.active{border-color:#ffc472!important;background:#62472c!important}
 </section>
 <section id="museum" hidden><div id="orbit"></div>
 <div id="dossier"><em id="serial"></em><h1 id="designation"></h1><b id="type"></b><p id="detail"></p><span id="stats"></span></div>
-<nav id="choices"></nav><button id="exit">返回战场　×</button>
-<div id="desk"><button id="tryWeapon">实弹试射</button><button id="prev">〈</button>拖动旋转　滚轮缩放<button id="spin">自动旋转</button><button id="next">〉</button></div></section><div id="load"><h2>现代纪元征服</h2>家园经营　·　工业生产　·　军团出征<br><br>正在载入城市与战区…</div><script>
+<nav id="choices"></nav><nav id="haulList" aria-label="建筑运输车辆"></nav><button id="exit">返回战场　×</button>
+<div id="desk"><button id="cargoView" hidden></button><button id="tryWeapon">实弹试射</button><button id="prev">〈</button>拖动旋转　滚轮缩放<button id="spin">自动旋转</button><button id="next">〉</button></div></section><div id="load"><h2>现代纪元征服</h2>家园经营　·　工业生产　·　军团出征<br><br>正在载入城市与战区…</div><script>

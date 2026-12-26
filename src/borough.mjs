@@ -1,3 +1,4 @@
+import {traffic} from './traffic.mjs'
 import {residence} from './residences.mjs'
 import {crops} from './economy.mjs'
 import {farmstead} from './farmstead.mjs'
@@ -92,7 +93,7 @@ export function geometry(id,variant){
   district(id,variant,part,kit,tree,plumes,r)
  }else if(id==='grove'){
   for(let j=0;j<7;j++)tree((r()-.5)*12,(r()-.5)*12,4+r()*8)
- }else if(['truck','rotor','wind','garden'].includes(id)){
+ }else if(['rotor','wind','garden'].includes(id)){
   workshops(id,part,tree,kit,r)
  }else if(id==='road'){
   kit.street(variant)
@@ -201,7 +202,7 @@ function locate(o,b){
 }
 export function township(world,canopy,close,vehicle,footprint){
  const leaves=[canopy(1),canopy(2),canopy(3)],instances=[]
- const group=new T.Group(),lines=[],cars=[],blocks=new T.Group()
+ const group=new T.Group(),lines=[],blocks=new T.Group()
  world.add(group);group.name="Dawn Borough";group.add(blocks)
  const crowd=streetLife(group)
  const sources=[],rotors=[],fields=[],stations=[]
@@ -257,7 +258,8 @@ export function township(world,canopy,close,vehicle,footprint){
  const smoke=new T.InstancedMesh(new T.IcosahedronGeometry(.5,1),new T.MeshBasicMaterial({color:0xd3c7ad,transparent:true,opacity:.114,depthWrite:false}),192)
  smoke.frustumCulled=false;smoke.count=0;group.add(smoke)
  const puff=new T.Object3D()
- let city,lastTime=0
+ const transport=traffic(group,vehicle)
+ let city
  for(let j=-4;j<0;j++){
   const o=mesh('road',5);locate(o,{x:0,z:j,rot:0,id:'road'});group.add(o)
  }
@@ -280,11 +282,11 @@ export function township(world,canopy,close,vehicle,footprint){
   tile.material.color.set(bad?0xff3827:build?0x61ffac:0xffbf48)
   if(ghost.visible){ghost.geometry=mesh(b.id,b.id==='road'?15:['home','flat','market','hall','bakery','loom','tailor'].includes(b.id)?Math.abs(b.x+2*b.z+1)%4:0).geometry;locate(ghost,b);ghost.position.y=.38}
  }
- function rebuild(t,net,a){
+ function rebuild(t,net,a,example=false){
   stations.length=0;fields.length=0;rotors.length=0;city=t;crowd.rebuild(t,net,a.reason);sources.length=0
   for(const o of instances)o.dispose()
   instances.length=0
-  blocks.clear();cars.length=0
+  blocks.clear();transport.rebuild(t,net,a,example)
   for(let x=-4;x<17;x++)for(let z=0;z<19;z++){
    if(net.tiles.has(key(x,z))||Math.sin(x*12.4-z*29.3)<.15)continue
    if(x>=-2&&x<=11&&z>=2&&z<=10)continue
@@ -324,12 +326,6 @@ export function township(world,canopy,close,vehicle,footprint){
     if(worksIds.has(b.id))sources.unshift(origin)
     else sources.push(origin)
    }
-   if(b.id==='road'||!net.links.has(b)||cars.length>=7||!catalog[b.id].make)continue
-   const route=[]
-   for(let a=net.links.get(b);a;a=net.roads.get(a))route.push(point(a.x,a.z))
-   if(route.length>3){
-    const car=mesh('truck');blocks.add(car);cars.push({car,route,at:cars.length*3.47})
-   }
   }
   const foliage=new Map()
   for(const item of blocks.children)for(const [x,z,h,r] of item.geometry.userData.trees){
@@ -362,23 +358,8 @@ export function township(world,canopy,close,vehicle,footprint){
    }
   })
   smoke.instanceMatrix.needsUpdate=true
-  const dt=Math.max(0,t-lastTime);lastTime=t
-  cars.forEach(entry=>{
-   const {car,route}=entry
-   const sin=Math.sin(car.rotation.y),cos=Math.cos(car.rotation.y)
-   const crossing=crowd.walkers.some(w=>{
-    const dx=w.x-car.position.x,dz=w.z-car.position.z
-    const ahead=dx*sin+dz*cos
-    return ahead>.1&&ahead<4.34&&Math.abs(dx*cos-dz*sin)<1.77
-   })
-   if(!crossing)entry.at+=dt*.29
-   const n=route.length-1,k=entry.at%(n*2),u=k<n?k:2*n-k
-   const index=Math.min(n-1,Math.floor(u)),a=route[index],b=route[index+1],sign=k<n?1:-1
-   const angle=Math.atan2((b.x-a.x)*sign,(b.z-a.z)*sign)
-   car.rotation.y=angle
-   car.position.set(a.x+(b.x-a.x)*(u-index)+Math.cos(angle)*1.46,.27,a.z+(b.z-a.z)*(u-index)-Math.sin(angle)*1.46)
-  })
+  transport.animate(t,crowd.walkers,near)
  }
  hint(null)
- return {hint,rebuild,animate}
+ return {hint,rebuild,animate,transport}
 }

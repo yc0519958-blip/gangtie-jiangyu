@@ -1,3 +1,6 @@
+import {fleet} from './freight.mjs'
+import {catalog as buildings} from './town.mjs'
+import {carriage} from './carriage.mjs'
 import {canopy} from './woodland.mjs'
 import {createRange} from './range.mjs'
 import {strikeFX,report} from './strike.mjs'
@@ -69,7 +72,7 @@ async function init(){
  valley.traverse(o=>{if(o.isInstancedMesh&&o.castShadow||o.userData.bank) o.layers.enable(1)})
  for(let group of groves) group.layers.enable(1)
  for(let light of world.children) if(light.isLight)light.layers.enable(1)
- valley.scale.set(2,1.65,2);world.add(valley);strikes=strikeFX(world,battleSound);setup();mapGrid();museum();setupConsole();createTown();resize();if(mode==='fight')city.enter();else if(location.hash==='#world')$('world').click();else if(location.hash==='#battle')$('home').click();else if(location.hash!=='#cards')city.enter();if(location.hash==='#yard')$('yard').click();if(location.hash==='#cards'){document.body.classList.add('cards');show(0)};if(location.hash==='#forest')$('forestView').click();if(location.hash==='#homes')$('residenceView').click();setupRange();$('load').hidden=true;requestAnimationFrame(frame)
+ valley.scale.set(2,1.65,2);world.add(valley);strikes=strikeFX(world,battleSound);setup();mapGrid();museum();setupConsole();createTown();resize();if(mode==='fight')city.enter();else if(location.hash==='#world')$('world').click();else if(location.hash==='#battle')$('home').click();else if(location.hash!=='#cards')city.enter();if(location.hash==='#yard')$('yard').click();if(location.hash==='#cards'){document.body.classList.add('cards');show(0)};if(location.hash==='#forest')$('forestView').click();if(location.hash==='#homes')$('residenceView').click();setupRange();if(location.hash==='#freight')showFreight();$('load').hidden=true;requestAnimationFrame(frame)
 }
 function material(team,tank){
  let key=team+'_'+tank;if(mats[key])return mats[key]
@@ -1925,7 +1928,7 @@ function unlockSound(){
  try{audio??=new AudioContext();audio.resume()}catch{}
 }
 function createTown(){
- city=homeland({thumbs,vehicle,footprint,world,gpu,canopy,close:()=>scale<330&&Math.abs(cx+3696)<550&&Math.abs(cz-1296)<550,reset:resetCamera,notify:say,refresh:()=>dirty=true,
+ city=homeland({showFreight,thumbs,vehicle,footprint,world,gpu,canopy,close:()=>scale<330&&Math.abs(cx+3696)<550&&Math.abs(cz-1296)<550,reset:resetCamera,notify:say,refresh:()=>dirty=true,
   launch:begin,checkpoint,checkBattle,restoreBattle,
   controls:i=>forts[i].team===0,
   tradeSite:(i,paused)=>{
@@ -2235,8 +2238,8 @@ function museum(){
  $('inspect').onclick=()=>show(chosen)
  $('exit').onclick=leave
  $('spin').onclick=()=>{autoTurn=!autoTurn;$('spin').textContent=autoTurn?'停止旋转':'自动旋转'}
- $('prev').onclick=()=>show((preview+catalog.length-1)%catalog.length)
- $('next').onclick=()=>show((preview+1)%catalog.length)
+ $('prev').onclick=()=>pageModel(-1)
+ $('next').onclick=()=>pageModel(1)
  let zone=$('orbit')
  zone.onpointerdown=e=>{zone.setPointerCapture(e.pointerId);dragView=[e.clientX,e.clientY,turn,pitch]}
  zone.onpointermove=e=>{if(dragView){turn=dragView[2]-(e.clientX-dragView[0])*.009;pitch=clamp(dragView[3]+(e.clientY-dragView[1])*.007,-.16,1.41);dirty=true}}
@@ -2251,6 +2254,58 @@ function choose(i){
  let u=roster[i];$('brief').textContent=u.role+' · '+u.desc
  hud()
 }
+const haulIds=Object.keys(fleet)
+let freightPreview
+function showFreight(id='wood'){
+ const index=haulIds.indexOf(id),spec=fleet[id]
+ if(!spec)return
+ if(!freightPreview){
+  document.body.classList.add('displaying','hauling')
+  $('museum').hidden=false;$('tryWeapon').hidden=true
+  $('exit').textContent='返回家园　×'
+  catalog.forEach(a=>a.obj.visible=false)
+  resize()
+ }else studio.remove(freightPreview.obj)
+ if(!$('haulList').children.length){
+  for(const code of haulIds){
+   const item=fleet[code],btn=document.createElement('button')
+   btn.innerHTML='<i></i><span>'+buildings[code==='heavy'?'tank':code].name+'<small>'+item.name+'</small></span>'
+   btn.style.setProperty('--paint','#'+item.paint.toString(16).padStart(6,'0'))
+   btn.onclick=()=>showFreight(code)
+   $('haulList').append(btn)
+  }
+ }
+ preview=catalog.length
+ const car=carriage(id,vehicle,true),obj=car.obj
+ studio.add(obj)
+ obj.scale.setScalar(1.91)
+ const bounds=new T.Box3().setFromObject(obj)
+ freightPreview={obj,car,id,center:bounds.getCenter(new V()),size:bounds.getSize(new V())}
+ turn=1.01;pitch=.389;zoomFactor=1.07
+ for(const [i,b] of [...$('haulList').children].entries())b.setAttribute('aria-pressed',String(i===index))
+ $('haulList').children[index].scrollIntoView({block:'nearest'})
+ $('designation').textContent=spec.name
+ $('serial').textContent='城市运输　 /　'+String(index+1).padStart(2,'0')+'　/　'+haulIds.length
+ $('type').textContent=buildings[id==='heavy'?'tank':id].name+'　·　'+spec.load
+ const pickup=spec.direction==='in'
+ const sites=spec.sites.map(k=>buildings[k].name).join('、')||'北侧城门'
+ $('detail').textContent=(pickup?'常用取货点　':'常用目的地　')+sites
+ $('stats').textContent='按连通道路派车　·　无配套建筑时经城门转运'
+ $('cargoView').hidden=!car.cargo.children.length
+ $('cargoView').textContent='查看空车'
+ $('cargoView').onclick=()=>{
+  const loaded=!car.cargo.visible
+  car.update(0,0,loaded)
+  $('cargoView').textContent=loaded?'查看空车':'查看载货'
+  dirty=true
+ }
+ dirty=true
+}
+function pageModel(step){
+ if(freightPreview)showFreight(haulIds[(haulIds.indexOf(freightPreview.id)+step+haulIds.length)%haulIds.length])
+ else show((preview+catalog.length+step)%catalog.length)
+}
+
 function show(i){
  if(preview<0){document.body.classList.add('displaying');$('museum').hidden=false;resize()}
  $('tryWeapon').hidden=i>=7
@@ -2268,14 +2323,19 @@ function show(i){
  dirty=true
 }
 function leave(){
+ if(freightPreview){
+  studio.remove(freightPreview.obj);freightPreview=null
+  document.body.classList.remove('hauling')
+  $('exit').textContent='返回战场　×'
+ }
  preview=-1;document.body.classList.remove('displaying');$('museum').hidden=true;resize()
 }
 function drawStudio(dt){
- let a=catalog[preview]
+ let a=freightPreview||catalog[preview]
  if(autoTurn)turn+=dt*.36
  for(let blade of a.rotors||[])blade.rotation.y+=dt*blade.userData.dir*2
  let thumb=location.hash==='#cards'
- let w=thumb?W:W-($('choices').offsetWidth+36),h=thumb?H:H-185
+ let w=thumb?W:W-($(freightPreview?'haulList':'choices').offsetWidth+36),h=thumb?H:H-185
  let dim=a.size,span=Math.hypot(dim.x,dim.z),f=Math.max(span*(thumb?1.04:1.195)/w,(dim.y*.88+span*(thumb?.435:preview==1?.49:.38))/h)*zoomFactor
  viewer.position.set(Math.cos(pitch)*Math.sin(turn),Math.sin(pitch),Math.cos(pitch)*Math.cos(turn)).multiplyScalar(110).add(a.center);viewer.lookAt(a.center)
  let dx=thumb?0:(w-W)*.5,dy=thumb?0:13

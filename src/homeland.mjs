@@ -1,6 +1,7 @@
 import {shopHTML,marketPanel} from './commerce.mjs'
 import {shortage} from './guidance.mjs'
 import {siteFor,expansion,startTown,readTown,inspect,network,key,lot,point,catalog,cycle,each,inside,afford,pay,bill,goals,progress,goods,groups,size,promote} from './town.mjs'
+import {freightId} from './freight.mjs'
 import {township,thumbnails} from './borough.mjs'
 
 import arsenalExample from '../docs/Arsenal.json'
@@ -32,7 +33,7 @@ const names={...goods,armor:'泰坦',heavy:'破晓',jet:'隼影',recruit:'预备
 const costText=c=>Object.entries(c).filter(([,v])=>v).map(([k,v])=>(goods[k]||'₵')+' '+fmt(v)).join(' · ')
 const title=b=>catalog[b.id].name+(b.id==='road'?'':'  Lv.'+b.lv)
 const html=`
-<div id="views"><button id="residenceView">住宅近景</button><button id="street">步行街</button><button id="forestView" title="再次点击切换林区，点回城返回家园">林海巡览</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="farmView">农场</button><button id="yard">街区预览</button><button id="aerial">全城</button><button id="openRange">实弹试射</button><button id="armorDemo">装甲示范城 ↗</button><button id="flightDemo">航空示范城 ↗</button></div>
+<div id="views"><button id="residenceView">住宅近景</button><button id="street">步行街</button><button id="forestView" title="再次点击切换林区，点回城返回家园">林海巡览</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="farmView">农场</button><button id="yard">街区预览</button><button id="aerial">全城</button><button id="openFleet">运输图鉴</button><button id="openRange">实弹试射</button><button id="armorDemo">装甲示范城 ↗</button><button id="flightDemo">航空示范城 ↗</button></div>
 <aside id="yardPanel">
  <div class="council"><strong>曙光街区</strong></div>
  <p>参观示范城期间，家园和战斗暂停。退出后继续原进度。</p>
@@ -66,7 +67,7 @@ const html=`
  总装另需 4 军粮。一级零件厂和机场同时运转共需 44 人，其中 14 名技工、6 名工程师。两所学校共需 13 名教职工，毕业消耗面包。派遣另需 3 名预备兵、10 军粮。
  </details><button class="accent" id="airNext"></button></div>
  <div id="shop"></div>
- <div id="selectionInfo"></div>
+ <div id="selectionInfo"></div><div class="farmActions"><button id="vehicleView" hidden>查看车型</button><button id="locateVehicle" hidden>定位车辆</button></div>
  <div class="farmActions"><button id="fertilize" hidden></button><button id="addCopy" hidden>增建</button><button id="stopWork" hidden></button></div>
  <button id="expandFactory" hidden>原址扩建为双跨总装厂 · 3 × 2</button>
  <div id="actions"><button id="rotateLot">旋转 R</button><button id="cancelLot">取消 Esc</button><button id="upgradeLot">升级</button><button id="sellLot">拆除</button></div>
@@ -93,7 +94,7 @@ const armyHTML=`<div class="pane"><div id="reserves"></div>
  <p>维修包可恢复全军和我方据点耐久。返回家园后战斗继续，点顶部「暂停」可同时暂停经营和战斗。</p>
  <button id="attackNow" class="accent">查看前线 ›</button></div>`
 
-export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,refresh,notify,conflict,launch,controls,tradeSite,checkpoint,checkBattle,restoreBattle,dispatch,obstruct,remap,field}){
+export function homeland({showFreight,thumbs,vehicle,footprint,world,gpu,canopy,close,reset,refresh,notify,conflict,launch,controls,tradeSite,checkpoint,checkBattle,restoreBattle,dispatch,obstruct,remap,field}){
  const panel=document.createElement('div')
  panel.id='townUI';panel.innerHTML=html;document.body.append(panel)
  const art=township(world,canopy,close,vehicle,footprint),images=thumbnails(gpu)
@@ -329,6 +330,7 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
   btn.innerHTML='<img src="'+thumbs[model.id]+'"><span>'+model.name+'<small></small></span>'
   btn.onclick=()=>{
    town.order=key
+   art.transport.rebuild(town,net,a)
    for(const b of town.plots)if(b.id==='tank')last?.notices.delete(b)
    save();draw()
   }
@@ -469,8 +471,11 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
     (c.jobs?' · 用工 '+c.jobs+' · 用电 '+c.power:'')+extra(b||{id:tool,lv:1,phase:0},town,a):''
   const needs=a.life.homes.get(b)
   const detail=needs?'<br>'+Object.entries(needs.needs).map(([k,v])=>'<span class="'+(v?'met':'unmet')+'">'+(v?'✓':'×')+k+'</span>').join(' '):''
+  const haul=b&&b.id!=='road'?art.transport.info(b):''
+  $('locateVehicle').hidden=!!tool||!art.transport.locate(b)
+  $('vehicleView').hidden=!b||b.id==='road'||!!tool
   const label=tool?'<b>'+c.name+'　'+size({id:tool,rot}).join(' × ')+'</b><br>'+costText(bill({id:tool,lv:1}))+'<br>'+desc:
-   b?'<b>'+title(b)+'</b>　'+(a.reason.get(b)||last?.notices.get(b)||'已接通')+'<br>'+desc+detail+(b.id!=='road'?(b.lv<3?'<br>升级 '+costText(bill(b)):'<br>最高等级'):''):
+   b?'<b>'+title(b)+'</b>　'+(a.reason.get(b)||last?.notices.get(b)||'已接通')+'<br>'+desc+detail+(haul?'<br>'+haul:'')+(b.id!=='road'?(b.lv<3?'<br>升级 '+costText(bill(b)):'<br>最高等级'):''):
    tab===6?'沿公路连接集市和住宅。升到三级还需要面包和成衣。':tab<4?'选择建筑，再点路边空地。<br>点击已建地块可以升级或拆除。':''
   if(selection!==label){$('selectionInfo').innerHTML=label;selection=label}
   $('fertilize').hidden=!b||!crops[b.id]
@@ -587,6 +592,13 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
   place(recommended.p,false)
  }
  $('getSupplies').onclick=()=>list(4)
+ $('openFleet').onclick=()=>showFreight('wood')
+ $('locateVehicle').onclick=()=>{
+  const car=art.transport.locate(focus)
+  if(!car)return notify('车辆已返回，等待下一班')
+  reset(car.position.x,car.position.z,16,car.rotation.y+.85,.69)
+ }
+ $('vehicleView').onclick=()=>{if(focus)showFreight(freightId(focus,town.order))}
  $('residenceView').onclick=()=>{
   cancel()
   const homes=town.plots.filter(b=>b.id==='home'||b.id==='flat')
@@ -630,7 +642,7 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
    if(source!==displayedSample){
     const sample=readTown(JSON.stringify(source)),roads=network(sample)
     if(source===arsenalExample)sample.staff={tech:18,eng:6}
-    art.rebuild(sample,roads,inspect(sample,roads));art.animate(visitTime,.7)
+    art.rebuild(sample,roads,inspect(sample,roads),true);art.animate(visitTime,.7)
     displayedSample=source
    }
    stops.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
@@ -677,6 +689,7 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
    const previous=a.reason
    a=inspect(town,net)
    if(previous.size!==a.reason.size||[...previous.keys()].some(b=>!a.reason.has(b)))art.rebuild(town,net,a)
+   art.transport.produced(last.shipments)
    progress(town,a);save()
   }
   if(visible||conflict().started){art.animate(seconds,elapsed/10);refresh()}
