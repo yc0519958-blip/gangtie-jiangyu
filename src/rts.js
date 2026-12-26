@@ -1,3 +1,4 @@
+import {canopy} from './woodland.mjs'
 import {createRange} from './range.mjs'
 import {strikeFX,report} from './strike.mjs'
 import {launch,fly,lift as flightHeight,recoil} from './ordnance.mjs'
@@ -68,7 +69,7 @@ async function init(){
  valley.traverse(o=>{if(o.isInstancedMesh&&o.castShadow||o.userData.bank) o.layers.enable(1)})
  for(let group of groves) group.layers.enable(1)
  for(let light of world.children) if(light.isLight)light.layers.enable(1)
- valley.scale.set(2,1.65,2);world.add(valley);strikes=strikeFX(world,battleSound);setup();mapGrid();museum();setupConsole();createTown();resize();if(mode==='fight')city.enter();else if(location.hash==='#world')$('world').click();else if(location.hash==='#battle')$('home').click();else if(location.hash!=='#cards')city.enter();if(location.hash==='#yard')$('yard').click();if(location.hash==='#cards'){document.body.classList.add('cards');show(0)};setupRange();$('load').hidden=true;requestAnimationFrame(frame)
+ valley.scale.set(2,1.65,2);world.add(valley);strikes=strikeFX(world,battleSound);setup();mapGrid();museum();setupConsole();createTown();resize();if(mode==='fight')city.enter();else if(location.hash==='#world')$('world').click();else if(location.hash==='#battle')$('home').click();else if(location.hash!=='#cards')city.enter();if(location.hash==='#yard')$('yard').click();if(location.hash==='#cards'){document.body.classList.add('cards');show(0)};if(location.hash==='#forest')$('forestView').click();if(location.hash==='#homes')$('residenceView').click();setupRange();$('load').hidden=true;requestAnimationFrame(frame)
 }
 function material(team,tank){
  let key=team+'_'+tank;if(mats[key])return mats[key]
@@ -466,28 +467,6 @@ function highways(){
 
 
 // Three-dimensional tree canopies with layered, alpha-tested foliage for ground views.
-function canopy(i){
- let p=[],uv=[],idx=[],fir=i<2
- for(let k=0;k<5;k++){
- let a=k*Math.PI/5,c=Math.cos(a),s=Math.sin(a),w=.49-.03*(k%3),rise=(k%2)*.046
- for(let t=0;t<=4;t++){
- let y=t*.25-.03,lean=Math.sin(t*.785)*.072*(k%2?1:-1)
- for(let d of [-1,1]){
- p.push(d*c*w-s*lean,y+rise,d*s*w+c*lean)
- uv.push((i+(d<0?.004:.996))/4,t*.25)
- }
- let j=p.length/3
- if(t)idx.push(j-4,j-3,j-2,j-2,j-3,j-1)
- }
- }
- let g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
- let mat=new T.MeshLambertMaterial({map:leafMap,side:T.DoubleSide,alphaTest:.49})
- mat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=normalize(vec3(position.x*.65,.82,position.z*.65));')
- s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight*=.69+.62*smoothstep(.02,.92,vMapUv.y); outgoingLight+=vec3(.015,.024,.009)*smoothstep(.38,1.,vMapUv.y);\n#include <opaque_fragment>')
- }
- return [g,mat]
-}
 let closeForests=[]
 function terrainShade(){
  let objects=scatter();let gentle=(x,z,limit)=>{
@@ -523,7 +502,19 @@ function woodlands(){
  let {trees,rocks}=forest.objects
  let groups=[[],[],[],[]]
  for(let [x,z,h,k,r] of trees){
-  groups[k?k+1:r<.5?0:1].push([x,z,h,r])
+  const zone=noise(x/46+18,z/52),age=noise(x/74,z/83)
+  if(k===2&&zone<.46)k=1
+  if(k===1&&zone>.73)k=2
+  if(k===0&&z>-460&&zone>.76&&r>.36)k=1
+  const type=k?k+1:r*.54+age*.46<.51?0:1
+  h*=.84+.35*age
+  groups[type].push([x,z,h,r])
+  // Shorter trees form a broken edge around the taller canopy.
+  if(r<.24&&cover[ix(x,z)]>.16){
+   const u=x+Math.sin(38*r)*h*.38,v=z+Math.cos(38*r)*h*.4
+   if(!reserved(u,v)&&bank(u,v)>5&&Math.abs(hill(u,v)-hill(x,z))<1.8)
+    groups[z<-460?1:2].push([u,v,h*(.17+r*.64),1-r])
+  }
   // Mixed-age growth along forest boundaries.
   if(r>.38&&cover[ix(x,z)]>.24){
    let u=x+Math.sin(x+z)*h*.46,v=z+Math.cos(x-z)*h*.49
@@ -547,22 +538,33 @@ function woodlands(){
  vec4 mvPosition=modelViewMatrix*vec4(instanceMatrix[3].xyz+local,1.);
  gl_Position=projectionMatrix*mvPosition;`)
  }
- let [crown,bark]=canopy(i);let tiles=new Map()
- for(let row of groups[i]){
- let key=Math.floor(row[0]/480)+Math.floor(row[1]/480)*32
- if(!tiles.has(key))tiles.set(key,[])
- tiles.get(key).push(row)
+ const [crown,bark]=canopy(i)
+ // Smaller batches keep off-camera crowns out of the shadow and colour passes.
+ for(const far of [true,false]){
+  const size=far?480:144,tiles=new Map()
+  for(const row of groups[i]){
+   const key=Math.floor(row[0]/size)+Math.floor(row[1]/size)*64
+   if(!tiles.has(key))tiles.set(key,[])
+   tiles.get(key).push(row)
+  }
+  for(const group of tiles.values()){
+   const batch=new T.InstancedMesh(far?geom:crown,far?mat:bark,group.length)
+   const matrix=new T.Matrix4(),color=new T.Color(),s=new V()
+   group.forEach(([x,z,h,k],j)=>{
+    const cold=biome[ix(x,z)]<-.35
+    const w=h*(.69+k*.3)
+    if(far)matrix.makeScale(w,h,cold?2:1)
+    else matrix.makeRotationY(k*6.28+x*.49).scale(s.set(w,h,w*(.85+.25*noise(x,z))))
+    batch.setMatrixAt(j,matrix.setPosition(x,elevation(x,z)-.19,z))
+    const tint=noise(x/22,z/22)
+    color.set(cold?0xc6e1ff:k>.6?0xffe3b0:0xf4f9da)
+    batch.setColorAt(j,color.multiplyScalar((.72+.63*tint+.29*k)*(far?.88:1)))
+   })
+   batch.castShadow=batch.receiveShadow=!far
+   ;(far?groves:closeForests).push(batch)
+   world.add(batch)
+  }
  }
- for(let group of tiles.values()){
- let trees=new T.InstancedMesh(geom,mat,group.length),near=new T.InstancedMesh(crown,bark,group.length)
- group.forEach(([x,z,h,k],j)=>{
- trees.setMatrixAt(j,new T.Matrix4().makeScale(h*(.63+k*.252),h,biome[ix(x,z)]<-.47?2:1).setPosition(x,elevation(x,z)-.19,z))
- let w=h*(.65+k*.19)
- near.setMatrixAt(j,new T.Matrix4().makeRotationY(k*6.28).scale(new V(w,h,w)).setPosition(x,elevation(x,z)-.19,z))
- near.setColorAt(j,new T.Color(biome[ix(x,z)]<-.35?0xb4c5d3:0xffefc8).multiplyScalar(.74+.68*k))
- trees.setColorAt(j,new T.Color(biome[ix(x,z)]<-.35?0xd9e8ff:0xf8f2d2).multiplyScalar(.58+.81*k))
- })
- near.castShadow=near.receiveShadow=true;closeForests.push(near);groves.push(trees);world.add(trees,near)}
  }
  for(let k=0;k<4;k++){
  let geo=new T.IcosahedronGeometry(.5,1),p=geo.attributes.position

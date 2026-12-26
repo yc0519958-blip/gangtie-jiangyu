@@ -32,7 +32,7 @@ const names={...goods,armor:'泰坦',heavy:'破晓',jet:'隼影',recruit:'预备
 const costText=c=>Object.entries(c).filter(([,v])=>v).map(([k,v])=>(goods[k]||'₵')+' '+fmt(v)).join(' · ')
 const title=b=>catalog[b.id].name+(b.id==='road'?'':'  Lv.'+b.lv)
 const html=`
-<div id="views"><button id="residenceView">住宅近景</button><button id="street">步行街</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="farmView">农场</button><button id="yard">街区预览</button><button id="aerial">全城</button><button id="openRange">实弹试射</button><button id="armorDemo">装甲示范城 ↗</button><button id="flightDemo">航空示范城 ↗</button></div>
+<div id="views"><button id="residenceView">住宅近景</button><button id="street">步行街</button><button id="forestView" title="再次点击切换林区，点回城返回家园">林海巡览</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="farmView">农场</button><button id="yard">街区预览</button><button id="aerial">全城</button><button id="openRange">实弹试射</button><button id="armorDemo">装甲示范城 ↗</button><button id="flightDemo">航空示范城 ↗</button></div>
 <aside id="yardPanel">
  <div class="council"><strong>曙光街区</strong></div>
  <p>参观示范城期间，家园和战斗暂停。退出后继续原进度。</p>
@@ -595,6 +595,17 @@ export function homeland({thumbs,vehicle,footprint,world,gpu,canopy,close,reset,
   viewedHome=next
   const angle=.38+next.rot*Math.PI/2,pull=(next.id==='flat'?9.9:6.83)+(next.lv-1)*2.15
   reset(p.x-Math.sin(angle)*pull,p.z-Math.cos(angle)*pull,(next.id==='flat'?36:29)+(next.lv-1)*4,angle,.593)
+ }
+ const outlooks=[
+  ['湖畔混交林',-2720,960,94,.38,.73],
+  ['湖湾林海',-2720,960,320,.34,.88],
+  ['北坡松林',4480,-1920,158,-.41,.84]
+ ]
+ let outlook=0
+ $('forestView').onclick=()=>{
+  cancel()
+  const [name,...camera]=outlooks[outlook++%outlooks.length]
+  reset(...camera);notify(name+'　·　再点切换林区，点「回城」返回')
  }
  $('street').onclick=()=>{
   cancel();const p=point(3.25,3.65);reset(p.x,p.z,23,-.41,.526)

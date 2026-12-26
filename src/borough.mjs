@@ -37,12 +37,11 @@ export function geometry(id,variant){
    n.fromBufferAttribute(a.normal,j).divide(obj.scale).normalize().applyQuaternion(obj.quaternion)
    const ao=(id==="rotor"?1:.76+.24*Math.max(0,Math.min(1,p.y*.9)))*(.87+.23*a.position.getY(j))
    const u=Math.abs(a.normal.getX(j))>.7?d:w,v=Math.abs(a.normal.getY(j))>.7?d:h
-   facade.push((a.uv?.getX(j)||0)*u,(a.uv?.getY(j)||0)*v,tag)
+   facade.push((a.uv?.getX(j)||0)*(tag>=12?1:u),(a.uv?.getY(j)||0)*(tag>=12?1:v),tag)
    plants.push(crop);positions.push(p.x,p.y,p.z);normals.push(n.x,n.y,n.z);colors.push(rgb.r*ao,rgb.g*ao,rgb.b*ao)
   }
  }
  function tree(x,z,h){
-  part(x,h*.33,z,.23,h*.65,.23,0x654937,cylinder)
   trees.push([x,z,h*1.42,r()])
  }
  const kit=streetKit(part,tree,r,plumes)
@@ -108,18 +107,55 @@ export function geometry(id,variant){
   for(let s of [-1,1])part(0,.32,(b-.49)*s,a*2-.93,.1,.15,amber)
   kit.lantern(a-1,b-1)
    if(id==='water'){
-    kit.barrel(-2,5.08,-1.95,7.4,9.97,brick)
-    for(let i=0;i<10;i++){
-     const theta=i*Math.PI/5,x=-2+3.54*Math.sin(theta),z=-1.95+3.54*Math.cos(theta)
-     part(x,5.14,z,.59,9.46,.54,0xc9a478,cube,0,0,theta)
-     part(-2+3.64*Math.sin(theta+.31),6.3,-1.95+3.64*Math.cos(theta+.31),1.03,2.15,.22,glass,cube,0,0,theta+.31)
+    // Brick pump house, riveted header tank and a maintenance gallery.
+    const copper=0x396761,ochre=0xc4a06d
+    const band=(y,w,h,c,tag=0)=>part(-2,y,-1.95,w,h,w,c,cylinder,0,0,0,tag)
+    band(5.08,7.4,9.97,0xb0563b,masonry)
+    for(let i=0;i<12;i++){
+     const a=i*Math.PI/6
+     function radial(y,r,w,h,d,c,delta=0,tag=0){
+      part(-2+r*Math.sin(a+delta),y,-1.95+r*Math.cos(a+delta),w,h,d,c,cube,0,0,a+delta,tag)
+     }
+     radial(4.78,3.59,.396,8.94,.52,ochre)
+     radial(1.27,3.61,.638,1.58,.694,0xab8e71)
+     for(let y of [2.99,6.46]){
+      const da=Math.PI/12
+      radial(y,3.672,1.223,2.369,.19,cream,da)
+      radial(y,3.79,1.02,2.105,.079,dark,da)
+      radial(y,3.857,.876,1.931,.073,0x395261,da,8)
+      radial(y,3.936,.065,2.07,.069,ochre,da)
+      for(const h of [-.34,.38])radial(y+h,3.92,1.076,.075,.098,ochre,da)
+      radial(y+1.213,3.708,1.364,.17,.391,ochre,da)
+     }
+     radial(8.23,3.85,.563,.83,.691,cream)
+     radial(10.777,4.192,.158,3.329,.172,dark,0,7)
+     for(const v of [9.51,10.33,11.38,12.04])radial(v,4.315,.123,.135,.088,ochre,0,7)
     }
-    for(const y of [.72,4.7,8.62])kit.barrel(-2,y,-1.95,7.91,.32,cream)
-    kit.barrel(-2,10.7,-1.95,8.44,3.61,0x527677)
-    for(const y of [9.22,10,11,12.33])kit.barrel(-2,y,-1.95,8.65,.124,0x324439)
-    part(-2,14.17,-1.95,9.25,3.49,9.25,slate,cap)
-    kit.barrel(-2,16,-1.95,.31,1.8,amber)
+    for(const y of [.72,4.62,8.62])band(y,7.976,.292,cream)
+    band(10.68,8.44,3.61,copper,7)
+    band(8.91,9.64,.196,dark,7)
+    for(const y of [9.26,10.91,12.31])band(y,8.712,.154,0x273939,7)
+    for(let i=0;i<32;i++){
+     const a=i*Math.PI/16
+     part(-2+4.653*Math.sin(a),9.47,-1.95+4.653*Math.cos(a),.081,1.143,.081,dark)
+     for(const y of [9.32,10.05]){
+      const b=a+Math.PI/32
+      part(-2+4.636*Math.sin(b),y,-1.95+4.636*Math.cos(b),.935,.083,.075,y>10?amber:dark,cube,0,0,b)
+     }
+    }
+    part(-2,14.17,-1.95,9.25,3.49,9.25,slate,cap,0,0,0,2)
+    for(let i=0;i<16;i++){
+     const a=i*Math.PI/8
+     part(-2+2.353*Math.sin(a),14.213,-1.95+2.353*Math.cos(a),.117,5.85,.107,0x756747,cube,0,-.925,a,7)
+    }
+    band(12.49,9.42,.143,ochre)
+    band(15.929,1.861,1.536,copper,7)
+    band(16.637,2.176,.177,ochre)
+    part(-2,17.28,-1.95,2.275,1.206,2.275,slate,cap)
+    band(18.014,.159,1.224,amber)
+    part(-2,18.56,-1.95,.416,.483,.416,amber,bush)
     silo(4.5,-3,5,3.81,steel)
+
    }else for(let x of [-3.42,3.42])silo(x,-2.34,11,5.8,trim)
    shed(-2,4,7,4,3,cream,slate)
  }
@@ -133,7 +169,7 @@ function mesh(id,v=0){
  const tag=id+':'+v
  if(!cache.has(tag))cache.set(tag,geometry(id,v))
  const geo=cache.get(tag)
- if((worksIds.has(id)||id==='home'||id==='flat')&&!geo.userData.finish)geo.userData.finish=patina(geo)
+ if((worksIds.has(id)||id==='home'||id==='flat'||id==='water')&&!geo.userData.finish)geo.userData.finish=patina(geo)
  const o=new T.Mesh(geo,geo.userData.finish||mat)
  o.castShadow=o.receiveShadow=true
  return o
@@ -295,17 +331,19 @@ export function township(world,canopy,close,vehicle,footprint){
     const car=mesh('truck');blocks.add(car);cars.push({car,route,at:cars.length*3.47})
    }
   }
-  const foliage=[[],[],[]]
+  const foliage=new Map()
   for(const item of blocks.children)for(const [x,z,h,r] of item.geometry.userData.trees){
    const v=new T.Vector3(x,0,z).applyQuaternion(item.quaternion).add(item.position)
-   const matrix=new T.Matrix4().makeRotationY(r*6).scale(new T.Vector3(h*.86,h,h*.86)).setPosition(v)
-   foliage[r<.35?0:r<.84?1:2].push(matrix)
+   const matrix=new T.Matrix4().makeRotationY(r*6).scale(new T.Vector3(h*.81,h,h*.81)).setPosition(v)
+   const i=h<6.17?1:r<.31?0:r<.86?1:2
+   const key=[i,Math.floor(v.x/76),Math.floor(v.z/76)].join('/')
+   if(!foliage.has(key))foliage.set(key,{i,arr:[]})
+   foliage.get(key).arr.push(matrix)
   }
-  foliage.forEach((arr,i)=>{
-   if(!arr.length)return
+  foliage.forEach(({arr,i})=>{
    const o=new T.InstancedMesh(...leaves[i],arr.length)
    arr.forEach((v,j)=>o.setMatrixAt(j,v))
-   o.castShadow=true;blocks.add(o);instances.push(o)
+   o.castShadow=o.receiveShadow=true;blocks.add(o);instances.push(o)
   })
  }
  function animate(t,phase=1){

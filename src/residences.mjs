@@ -6,7 +6,8 @@ const bush=new T.IcosahedronGeometry(.5,0),roofTip=new T.ConeGeometry(.5,1,8,1,f
 const eight=new T.CylinderGeometry(.5,.5,1,8,1,false,Math.PI/8)
 const gable=new T.ExtrudeGeometry(new T.Shape().moveTo(-.5,0).lineTo(.5,0).lineTo(0,1).closePath(),{depth:1,bevelEnabled:false}).translate(0,0,-.5)
 const base=0xa4927b,ivory=0xffeccc,iron=0x243131,oak=0x69422b,brass=0xd1a359,green=0x527043
-const metal=7,glass=8,lit=9,bulb=11
+const metal=7,glass=12,lit=13,bulb=11,glassTint=0x425d67
+const roundel=new T.CylinderGeometry(.5,.5,1,20),shrub=new T.IcosahedronGeometry(.5,1)
 
 // Inset the four roof planes at the top, keeping the eaves the full width.
 function hipped(top){
@@ -25,8 +26,8 @@ function hipped(top){
 }
 const mansard=hipped(.79),cap=hipped(.24)
 const palettes=[
- [0xead5ac,0x394756,0x386051],[0xe3b98e,0x365555,0x632e28],
- [0xe7dfc9,0x303d53,0x325266],[0xc8ceba,0x534552,0x285c5b]
+ [0xf1d4a7,0xab4627,0x326550],[0xe9c198,0x396566,0x632e28],
+ [0xe7dfc9,0x344760,0x325266],[0xc8ceba,0x51414d,0x285c5b]
 ]
 export function residence(id,v,part,kit,tree,rng){
  const flat=id==='flat',level=Math.floor(v/4),style=v%4
@@ -47,7 +48,7 @@ export function residence(id,v,part,kit,tree,rng){
  }
  function window(x,y,z,ang,width=1.6,h=2.26,trim=true){
   const face=(u,v,p,w,h,d,c,m=0)=>box(x+u*Math.cos(ang)+p*Math.sin(ang),y+v,z+p*Math.cos(ang)-u*Math.sin(ang),w,h,d,c,m,ang)
-  const glow=rng()<.27
+  const glow=rng()<.29
   face(0,0,.051,width+.34,h+.29,.17,ivory)
   face(0,0,.154,width+.07,h+.09,.117,iron)
   face(0,0,.226,width-.11,h-.079,.068,glow?0xb37636:0x496571,glow?lit:glass)
@@ -62,6 +63,15 @@ export function residence(id,v,part,kit,tree,rng){
  }
  function rail(x,y,z,w,s){
   box(x,y,z+s*.581,w,.19,1.41,ivory)
+  if(s===1){
+   if(w>4)for(const j of sides)basket(j*2.13,y+.87,z+1.361)
+   else basket(0,y+.887,z+1.38)
+   for(const k of sides){
+    const x=k*(w/2-.364)
+    part(x,y+.612,z+1.281,.432,.432,.065,brass,cube,.785,0,0,metal)
+    part(x,y+.612,z+1.33,.295,.295,.056,iron,cube,.785,0,0,metal)
+   }
+  }
   const n=Math.ceil(w/.274)
   for(let i=0;i<=n;i++)box(x+w*(i/n-.5),y+.63,z+s*1.23,.057,1.072,.066,iron,metal)
   for(let j of [.26,.94,1.139])box(x,y+j,z+s*1.23,w+.08,.081,.091,j>1?brass:iron,metal)
@@ -74,7 +84,7 @@ export function residence(id,v,part,kit,tree,rng){
  }
  function dormer(x,f,s){
   const y=H+1.938
-  box(x,y,f-s*.82,1.69,2.28,1.88,slate,slates)
+  box(x,y,f-s*(style===0?1.45:.82),1.69,2.28,style===0?3.12:1.88,slate,slates)
   box(x,y,f+s*.13,1.56,1.98,.16,ivory)
   box(x,y,f+s*.22,1.19,1.57,.08,0x35495a,rng()<.16?lit:glass)
   box(x,y,f+s*.27,.084,1.62,.096,ivory)
@@ -93,6 +103,9 @@ export function residence(id,v,part,kit,tree,rng){
    window(x+width*.455*Math.sin(a),2.36+i*3.52,mid+width*.455*Math.cos(a),a,1.023,2.26,false)
   }
   const rise=turret?6.09:2.06
+  column(x,H+.45,mid,width+.73,.079,brass,eight,metal)
+  if(turret)for(const t of [.29,.639,.86])
+   column(x,H+.54+rise*t,mid,(width+.72)*(1-t)+.103,.111,0x987444,eight,metal)
   column(x,H+.33,mid,width+.66,.246,iron,eight)
   column(x,H+.54+rise/2,mid,width+.72,rise,slate,roofTip,slates)
   for(let j=0;j<8;j++){
@@ -105,7 +118,7 @@ export function residence(id,v,part,kit,tree,rng){
   }
  }
  box(0,.125,0,15.96,.25,15.96,0xb4a893,flags)
- box(0,H/2,z,w,H,d,wall,plaster)
+ box(0,H/2,z,w,H,d,style===2?0xad5940:wall,style===2?masonry:plaster)
  box(0,2.06,z,w+.13,4.12,d+.11,0xc8b99f,flags)
  for(const j of levels){
   const y=.61+j*3.52
@@ -136,24 +149,84 @@ export function residence(id,v,part,kit,tree,rng){
  for(let j=0;j<3;j++)box(0,H+j*.179,z,w+.48+j*.317,.201,d+.48+j*.317,j===1?base:ivory)
  for(let s of sides)for(let j=-5;j<=5;j++)box(j*(w-.18)/10,H-.246,z+s*(d/2+.16),.256,.366,.471,ivory)
  const span=w+1.13,depth=d+1.11
- part(0,H+.439,z,span,3.24,depth,slate,mansard,0,0,0,slates)
- box(0,H+3.736,z,span*.806,.171,depth*.81,iron,metal)
- part(0,H+3.792,z,span*.797,1.344,depth*.8,slate,cap,0,0,0,slates)
- box(0,H+5.144,z,span*.195,.197,depth*.2,slate,metal)
- // Low iron cresting follows the flat ridge.
- for(let j of sides){
-  box(0,H+5.252,z+j*.62,span*.261,.117,.153,iron,metal)
-  for(let k=-4;k<=4;k++){
-   const x=k*span*.03
-   box(x,H+5.427,z+j*.62,.055,.47,.063,iron,metal)
-   if(!(k%2))part(x,H+5.696,z+j*.62,.114,.164,.114,brass,bush)
+ // Each street elevation has a different skyline at normal play distance.
+ const ridge=H+5.144
+ if(style===0){
+  // Terracotta saddle roof with a capped ridge and exposed end gables.
+  const rise=5.12,slope=Math.atan2(rise,depth*.5)
+  part(0,H+.438,z,d,rise,w,wall,gable,0,0,Math.PI/2,plaster)
+  for(const s of sides){
+   const len=Math.hypot(depth*.5,rise)+.2
+   box(0,H+.43+rise*.5,z+s*depth*.25,span,.203,len,slate,slates,0,0,s*slope)
+   for(const k of sides)box(k*(span/2-.09),H+.45+rise*.5,z+s*depth*.25,.172,.315,len,ivory,0,0,0,s*slope)
+   for(let j=0;j<8;j++){
+    const t=(j+.5)/8
+    box(0,H+.514+rise*t,z+s*depth*.5*(1-t),span-.21,.105,.138,0x983b25,0,0,0,s*slope)
+   }
+   window(s*w*.5,H+2.24,z,s*Math.PI/2,1.13,1.72,false)
   }
-  box(0,H+5.574,z+j*.62,span*.256,.074,.093,iron,metal)
+  part(0,H+.44+rise,z,.333,span+.17,.333,0x9f4832,post,Math.PI/2)
+ }else{
+  part(0,H+.439,z,span,3.24,depth,slate,mansard,0,0,0,slates)
+  box(0,H+3.736,z,span*.806,.171,depth*.81,iron,metal)
+  part(0,H+3.792,z,span*.797,1.344,depth*.8,slate,cap,0,0,0,slates)
+  box(0,ridge,z,span*.195,.197,depth*.2,slate,metal)
+  if(style===3){
+   // A copper-framed ridge lantern over the stairwell.
+   box(0,ridge+.23,z,3.57,.88,2.32,glassTint,glass)
+   for(const s of sides){
+    for(let k=-2;k<=2;k++)box(k*.86,ridge+.25,z+1.17*s,.09,.94,.11,iron,metal)
+    box(0,ridge+.85,z+s*.61,3.95,.16,1.4,0x53766a,metal,0,0,s*.394)
+   }
+   box(0,ridge+1.16,z,4.15,.144,.13,brass,metal)
+  }else for(const j of sides){
+   box(0,ridge+.107,z+j*.62,span*.261,.117,.153,iron,metal)
+   for(let k=-4;k<=4;k++){
+    const x=k*span*.03
+    box(x,ridge+.283,z+j*.62,.055,.47,.063,iron,metal)
+    if(!(k%2))part(x,ridge+.552,z+j*.62,.114,.164,.114,brass,bush)
+   }
+   box(0,ridge+.43,z+j*.62,span*.256,.074,.093,iron,metal)
+  }
+ }
+ if(style===0||style===2){
+  const F=front+.444
+  const width=flat?3.82:3.578
+  const face=style===2?0x984f37:wall
+  box(0,H+1.786,F-.758,width,2.78,1.76,face,style===2?masonry:plaster)
+  if(style===2){
+   for(let j=0;j<5;j++){
+    const w=width-.57*j,y=H+3.4+.52*j
+    box(0,y,F-.18,w,.57,.68,face,masonry)
+    box(0,y+.245,F-.148,w+.17,.109,.783,ivory)
+   }
+   for(const s of sides)for(const v of [1.21,1.67])
+    box(s*v,H+1.95,F+.173,.138,2.97,.147,ivory)
+   column(0,H+5.99,F,.21,.59,iron)
+   column(0,H+6.37,F,.377,.43,brass,bush)
+  }else{
+   part(0,H+3.16,F-.694,width,1.764,1.61,wall,gable,0,0,0,plaster)
+   for(const s of sides){
+    box(s*.945,H+4.04,F-.961,2.992,.24,2.89,slate,slates,0,-s*.736)
+    box(s*.945,H+4.04,F+.47,3.012,.253,.2,ivory,0,0,-s*.736)
+   }
+  }
+  for(const s of sides)window(.632*s,H+1.95,F+.17,0,.947,1.846,false)
+  box(0,H+.807,F+.312,3.18,.14,.518,ivory)
+  // Bull's-eye with a cast cross mullion.
+  const yc=H+3.87
+  for(const [depth,r,c] of [[.31,1.158,ivory],[.4,.904,iron],[.44,.76,glassTint]])
+   part(0,yc,F+depth,r,.224,r,c,roundel,0,Math.PI/2)
+  box(0,yc,F+.576,.781,.071,.077,brass)
+  box(0,yc,F+.578,.074,.764,.078,brass)
  }
 
  for(let s of sides){
-  for(let i of [-1,0,1])if(s===-1||!i||i===1&&style!==3||i===-1&&!(round||bay))dormer(i*w*.29,z+s*(d*.5+.436),s)
-  for(let i of [-1,1]){
+  for(let i of [-1,0,1]){
+   if(s===1&&(!i&&(style===0||style===2)||i===1&&style===3||i===-1&&(round||bay)))continue
+   dormer(i*w*.29,z+s*(d*.5+(style===0?-.389:.436)),s)
+  }
+  if(style!==0)for(let i of [-1,1]){
    const u=i*span*.448,v=s*depth*.447
    part(u,H+2.052,z+v,.14,Math.hypot(3.24,w*.106,d*.106),.138,0x756c5c,cube,0,-Math.atan2(Math.hypot(w,d)*.106,3.24),Math.atan2(u,v),metal)
   }
@@ -211,5 +284,56 @@ export function residence(id,v,part,kit,tree,rng){
    }
   }
  }
+ // Cast rain gutters and straps at each corner.
+ for(const s of sides){
+  const edge=z+s*(depth*.5+.026)
+  part(0,H+.412,edge,.162,span,.162,0x525046,post,Math.PI/2,0,0,metal)
+  for(const k of sides){
+   const x=k*(w/2+.25)
+   for(let j=1;j<=stories;j++)column(x,j*3.52-.27,z+s*(d/2-.22),.18,.148,brass)
+   for(const y of [.77,1.094,1.432])box(x-k*.46,y,z+s*(d*.5+.283),.862,.094,.057,base)
+  }
+ }
+ // Copper canopy fascia, fluted posts and triangular wall brackets.
+ box(0,3.762,front+1.91,3.36,.172,.114,iron,metal)
+ box(0,3.81,front+1.983,3.38,.043,.068,brass,metal)
+ for(const s of sides){
+  column(s*1.375,3.684,front+1.597,.336,.21,brass)
+  box(s*1.375,3.325,front+.967,.121,1.42,.14,iron,metal,0,0,.86)
+  for(const h of [1.48,2.83])column(s*1.375,h,front+1.597,.215,.111,brass)
+  // A pair of courtyard urns.
+  const u=s*1.805
+  column(u,.516,front+1.584,.557,.5,0x864125,eight)
+  column(u,.765,front+1.584,.669,.132,0xbd6940,eight)
+  part(u,1.151,front+1.584,.912,1.15,.94,0x345327,shrub)
+  for(let k=0;k<6;k++){
+   const a=k*2.4
+   part(u+Math.sin(a)*.28,1.336+.245*Math.cos(a*3),front+1.584+Math.cos(a)*.295,.25,.235,.236,k%2?0xf4c074:0xb72f2c,bush)
+  }
+ }
+ if(style===1||style===3){
+  // Narrow ornamental ridge over the entrance.
+  for(let j=0;j<9;j++){
+   const a=Math.PI*j/8
+   box(Math.cos(a)*.513,H+2.81+Math.sin(a)*.426,front+.829,.23,.17,.216,ivory,0,0,a-Math.PI/2)
+  }
+ }
+ // Ivy grows on one corner, leaving the windows and doors visible.
+ if(style!==3){
+  const s=style===2?-1:1,ymax=Math.min(H-.4,style===2?5.36:8.27)
+  const phase=style*2.2
+  for(let i=0;i<48;i++){
+   const t=i/48,y=.612+ymax*t
+   const x=s*(w/2-.403+.17*Math.sin(y*1.7+phase))
+   const width=(1-.55*t)*(.34+.55*(.5+.5*Math.sin(i*.99)))
+   for(const k of [-1,1]){
+    const q=i*7.14+k*12.82
+    const col=[0x355027,0x52743c,0x749344,0x486433][(i+(k+1))%4]
+    part(x+Math.sin(q)*width*.66,y,front+.372+.17*Math.cos(q*2),width,.52,.418,col,bush,q)
+   }
+   if(i%4===0)part(x-.14,y,front+.613,.196,.162,.173,style===1?0xe6a2a0:ivory,bush)
+  }
+ }
+
  if(!flat)tree(style%2?6.91:-6.91,-3.52,5.11+level*.79)
 }

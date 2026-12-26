@@ -91,7 +91,32 @@ export function patina(geo){
     else totalEmissiveRadiance+=vec3(.064,.112,.166)*bars*(.43+.5*v)*ao;
     roughnessFactor=.23;
    }
-   if(kind>10.5)totalEmissiveRadiance+=vec3(2.,.84,.13);
+   // Residential panes use local 0..1 coordinates. Draw drapes behind the
+   // actual mullions and a sky reflection that moves with the camera.
+   if(kind>11.5){
+    vec2 frame=min(uv,1.-uv);
+    float edge=smoothstep(0.,.105,min(frame.x,frame.y));
+    float curtain=1.-smoothstep(.095,.129,frame.x-.127*pow(abs(uv.y-.36)*1.5,2.));
+    float weave=.5+.5*cos(uv.x*90.+uv.y*2.);
+    vec3 drape=vec3(.91,.72,.49)*(.34+.48*weave);
+    vec3 view=normalize(vViewPosition);
+    vec3 reflected=inverseTransformDirection(reflect(-view,normalize(vNormal)),viewMatrix);
+    float sky=smoothstep(-.91,.28,reflected.y+uv.y*.56);
+    float streak=smoothstep(.92,.99,sin(uv.x*8.+uv.y*4.+reflected.x*3.));
+    vec3 outside=mix(vec3(.012,.035,.043),vec3(.17,.31,.405),sky);
+    outside+=vec3(.082,.102,.114)*streak;
+    float trim=1.-smoothstep(.008,.022,abs(uv.y-.335));
+    if(kind>12.5){
+     vec3 light=vec3(1.,.46,.106)*(.36+.88*uv.y+.26*edge);
+     totalEmissiveRadiance+=mix(light,drape*1.33,curtain)*(.44+.53*ao)*(.54+.46*edge)*(1.-.7*trim);
+    }else{
+     totalEmissiveRadiance+=mix(outside,drape*.42,curtain)*(.43+.57*edge)*ao*(1.-.49*trim);
+    }
+    diffuseColor.rgb*=.29;
+    roughnessFactor=.19;
+   }
+
+   if(kind>10.5&&kind<11.5)totalEmissiveRadiance+=vec3(2.,.84,.13);
    `).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
     if(kind>6.5&&kind<10.5)metalnessFactor=kind<7.5?.44:.22;`)
  }

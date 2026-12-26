@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {flags,masonry,boards} from './oldtown.mjs'
 const stone=0xb19e81,cream=0xe8d0a7,oak=0x70422e,iron=0x273533,turquoise=0x388c95,brick=0xa55332
+const shrub=new T.IcosahedronGeometry(.5,0)
 const cube=new T.BoxGeometry(),drum=new T.CylinderGeometry(.5,.5,1,24),tower=new T.CylinderGeometry(.277,.5,1,20),tip=new T.ConeGeometry(.5,1,16),round=new T.SphereGeometry(.5,12,9)
 export function workshops(id,part,tree,kit,r){
  const {barrel,arch,lantern,bench}=kit
@@ -40,7 +41,13 @@ export function workshops(id,part,tree,kit,r){
    const x=s*5.25,z=v*5.25
    slab(x,.33,z,4.31,.35,4.3,cream)
    slab(x,.58,z,3.9,.32,3.9,0x577034)
-   for(let j=0;j<32;j++)part(x+(r()-.5)*3.2,.79+r()*.21,z+(r()-.5)*3.2,.56,.49,.56,[0xb92d33,0xf4d597,0xd77b25,0x668729][j%4],round)
+   // A boxwood border around each planted square with smaller seasonal blooms.
+   for(let k=0;k<4;k++)for(let j=-3;j<=3;j++){
+    const a=k*Math.PI*.5,dx=Math.cos(a),dz=Math.sin(a)
+    const u=x+dx*1.52+dz*j*.444,w=z+dz*1.52-dx*j*.444
+    part(u,.86+r()*.1,w,.79,.64,.79,j%2?0x466633:0x628039,shrub,j)
+    for(let q=0;q<3;q++)part(u+(r()-.5)*.44,1.12+r()*.11,w+(r()-.5)*.44,.246,.21,.245,[0xb92d33,0xffe5ab,0xe98e2c][q],shrub)
+   }
    if(s===v)tree(x,z,5.31);else lantern(x,z)
   }
   bench(-6,0,Math.PI/2);bench(6,0,-Math.PI/2)

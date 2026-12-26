@@ -102,7 +102,7 @@ export function streetKit(part,tree,rand,plumes){
   for(let j=0;j<4;j++){
    const x=[0,1,0,-1][j],z=[-1,0,1,0][j]
    if(mask&(1<<j)){
-    slab(x*5.85,.166,z*5.85,x?4.3:7.4,.239,x?7.4:4.3,0x81766b,setts,0,x?angle:0)
+    slab(x*5.85,.166,z*5.85,x?4.3:7.4,.239,x?7.4:4.3,0x81766b,setts)
     for(const v of [-1,1]){
      slab(x*5.85+v*z*3.76,.256,z*5.85+v*x*3.76,x?4.3:.27,.17,x?.27:4.3,stone,flags)
      slab(x*5.85+v*z*3.46,.287,z*5.85+v*x*3.46,x?4.3:.21,.016,x?.21:4.3,0x453d38)
@@ -114,14 +114,27 @@ export function streetKit(part,tree,rand,plumes){
     if(j===0||j===3)bench(x*6.92+z*2.86,z*6.92+x*2.86,j===0?0:angle)
     else{
      slab(x*7,.46,z*7,x?.92:4,.34,x?4:.92,cream)
-     for(let k=-4;k<=4;k++)part(x*7+z*k*.42,.82+rand()*.2,z*7+x*k*.42,.79,.85,.79,k%3?0x557231:0xb24c34,fruit)
+     for(let k=-4;k<=4;k++){
+      const u=x*7+z*k*.42,v=z*7+x*k*.42,h=.77+rand()*.11
+      part(u,h,v,.745,.615,.745,k%2?0x405c2c:0x526f36,fruit,k)
+      for(let j=0;j<3;j++)part(u+Math.sin(k*5+j*2)*.22,h+.248+.064*Math.sin(k+j),v+Math.cos(k+j*2)*.226,.206,.172,.206,j===2?0xffcb7f:0xca3936,fruit)
+     }
     }
    }
   }
   if(drives)return
   lantern(6.48,6.47)
   if(mask===10||mask===5){
-   slab(-6.7,.275,-6.7,2.3,.16,2.31,0x6d6437)
+   slab(-6.7,.275,-6.7,2.324,.151,2.324,stone)
+   slab(-6.7,.365,-6.7,2.127,.074,2.127,0x312a21)
+   for(const k of [-1,1]){
+    slab(-6.7,.411,-6.7+k*1.006,2.141,.076,.11,iron)
+    slab(-6.7+k*1.006,.411,-6.7,.11,.076,2.141,iron)
+    for(let n=-5;n<=5;n++){
+     const length=Math.abs(n)<2?.64:1.02
+     slab(-6.7+n*.173,.412,-6.7+k*(1-length/2),.079,.059,length,0x615e50)
+    }
+   }
    tree(-6.7,-6.7,3.56+rand()*.65)
   }else lantern(-6.66,-6.68)
  }
