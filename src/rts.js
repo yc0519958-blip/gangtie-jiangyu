@@ -1,10 +1,13 @@
+import {createRange} from './range.mjs'
+import {strikeFX,report} from './strike.mjs'
+import {launch,fly,lift as flightHeight,recoil} from './ordnance.mjs'
 import {supplyBase,findLanding,besieged} from './logistics.mjs'
 import {snapshotBattle,validateBattle} from './campaign.mjs'
 import {homeland} from './homeland.mjs'
 import {dressField,villageFittings,approachTracks} from './fieldwork.mjs'
 import {reflect,waterUniforms} from './reflection.mjs'
 import {escarpments} from './escarpment.mjs'
-import {setupConsole,banner,pin,flare,burst} from './command.mjs'
+import {setupConsole,banner,pin,burst} from './command.mjs'
 import {enamel,prepareFinish,turntable,apron} from './finish.mjs'
 import {ix,ramp,heights,banks,distRoad,cover,edges,biome,N,M,step,shift,delta,townAt,
 farms,trenches,fields,shore,X,Z,bridges,cross,river,width,bank,locations,roads,noise,hill,elevation,pass,roadDist,towns,reserved,occupied,scatter,rng} from './region.mjs'
@@ -65,7 +68,7 @@ async function init(){
  valley.traverse(o=>{if(o.isInstancedMesh&&o.castShadow||o.userData.bank) o.layers.enable(1)})
  for(let group of groves) group.layers.enable(1)
  for(let light of world.children) if(light.isLight)light.layers.enable(1)
- valley.scale.set(2,1.65,2);world.add(valley);setup();mapGrid();museum();setupConsole();createTown();resize();if(mode==='fight')city.enter();else if(location.hash==='#world')$('world').click();else if(location.hash==='#battle')$('home').click();else if(location.hash!=='#cards')city.enter();if(location.hash==='#yard')$('yard').click();if(location.hash==='#cards'){document.body.classList.add('cards');show(0)};$('load').hidden=true;requestAnimationFrame(frame)
+ valley.scale.set(2,1.65,2);world.add(valley);strikes=strikeFX(world,battleSound);setup();mapGrid();museum();setupConsole();createTown();resize();if(mode==='fight')city.enter();else if(location.hash==='#world')$('world').click();else if(location.hash==='#battle')$('home').click();else if(location.hash!=='#cards')city.enter();if(location.hash==='#yard')$('yard').click();if(location.hash==='#cards'){document.body.classList.add('cards');show(0)};setupRange();$('load').hidden=true;requestAnimationFrame(frame)
 }
 function material(team,tank){
  let key=team+'_'+tank;if(mats[key])return mats[key]
@@ -1352,6 +1355,21 @@ let city,wallBonus=0
 let units=[],forts=[],bombs=[],effects=[],zone,mode='ready',gold=900,lvl=1,production=[],clock=0,cd=0,casualties=0,enemyWave=63,muted=false,audio,next=1,follow=false,overview=false,ttl=0,focusCar=null,viewing='',selection=new Set(),speed=1
 const mine=()=>units.filter(u=>!u.team&&u.hp>0),income=()=>60+lvl*20
 function say(msg,t=3){$('notice').textContent=msg;ttl=performance.now()+1000*t}
+let strikes
+function battleSound(k,event,p){
+ if(!muted&&dist({x:cx,z:cz},p)<scale)report(audio,k,event)
+}
+function ground(u){
+ const h=Whill(u.x,u.z)
+ if(u.base)return Math.max(0,h)
+ const road=Math.abs(u.x-Wriver(Wcross(u.z)))<92&&Math.abs(Wcross(u.z)-u.z)<22
+ const y=road?.624:Math.max(.15,h+.12)
+ return u.air?Math.max(y,h+.4):y
+}
+function destroyed(b){
+ const floor=ground(b)
+ strikes.hit({x:b.x,z:b.z,y:floor+(flightHeight(b,clock)||2),target:b},floor,true)
+}
 function tone(f,d=.15){
  if(muted||!audio)return
  let osc=audio.createOscillator(),amp=audio.createGain(),t=audio.currentTime;osc.type='triangle';osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(28,t+d);amp.gain.setValueAtTime(.055,t);amp.gain.exponentialRampToValueAtTime(.0001,t+d);osc.connect(amp);amp.connect(audio.destination);osc.start();osc.stop(t+d)
@@ -1502,12 +1520,11 @@ function steer(u,goal,dt){
  if(Math.cos(a-u.angle)<-.92)u.angle+=dt*3
  u.x+=Math.sin(a)*v;u.z+=Math.cos(a)*v
 }
-function explode(x,z,n,heal=false,height=2){
- for(let j=0;j<n;j++){let a=rand()*TAU,r=rand()*(heal?5:n>12?11:4)
- effects.push({x,z,y:Math.max(0,Whill(x,z))+(height||2),vx:Math.cos(a)*r,vz:Math.sin(a)*r,vy:rand()*10,life:.35+rand()*.45,w:1+rand()*2.8,c:heal?'#8dfbaf':j%3==0?'#363332':j%2?'#ffb841':'#ff6330'})
- const mote=effects.at(-1)
- mote.span=mote.life
- if(mote.c==='#363332')mote.span=mote.life*=1.46
+function repairSparks(x,z){
+ for(let j=0;j<7;j++){
+ const a=rand()*TAU,r=rand()*5
+ const p={x,z,y:Math.max(0,Whill(x,z))+2,vx:Math.cos(a)*r,vz:Math.sin(a)*r,vy:rand()*10,life:.35+rand()*.45,w:1+rand()*2.8,c:'#8dfbaf'}
+ p.span=p.life;effects.push(p)
  }
 }
 function capture(b,t){
@@ -1529,7 +1546,7 @@ function reach(u,b){
  return (u.id==6&&!b.air?33:u.stats.range)*(u.team?.92:1)
 }
 function fight(dt){
- clock+=dt;industryTick(dt)
+ clock+=dt;industryTick(dt);strikes.tick(dt)
  if(production.length&&clock>=production[0].at){
  let {id}=production.shift(),b=forts[0]
  spawn(0,b.x+124,b.z+Math.sin(clock)*9,'push',null,id);say(roster[id].name+'已出厂，正在前往前线')
@@ -1541,7 +1558,7 @@ function fight(dt){
  }
 
  for(let u of [...units,...forts]){
- u.cd-=dt;u.hit-=dt
+ u.cd-=dt;u.hit-=dt;recoil(u,dt)
  if(u.hp<=0)continue
  let nearest=null,best=Infinity,rank=Infinity
  for(let b of [...units,...forts]){
@@ -1570,15 +1587,11 @@ function fight(dt){
  if(u.air&&best<=range&&u.order!='move')u.angle=u.aim
  if(best<=range&&u.cd<=0){
  u.cd=(u.base?1.6:u.stats.cd*(u.team?1.13:1))+rand()*.14
- let a=Math.atan2(nearest.x-u.x,nearest.z-u.z),damage=u.base?17:u.stats.damage*(u.team?.77:1)
+ let damage=u.base?17:u.stats.damage*(u.team?.77:1)
  if(!nearest.air&&u.id==6)damage=10
  if(!nearest.air&&u.id==1)damage=13
  if(nearest.air&&u.id==2)damage*=.52
- for(let lateral of u.id==5?[-.86,.86]:[0]){
- let y=u.base?8:Math.max(0,Whill(u.x,u.z))+(u.air||3)
- bombs.push({x:u.x+Math.sin(a)*6+lateral*Math.cos(a),z:u.z+Math.cos(a)*6-lateral*Math.sin(a),y,initial:y,travel:Math.max(1,dist(u,nearest)-6),target:nearest,team:u.team,id:u.id,damage:damage/(u.id==5?2:1)})
- }
- if(dist({x:cx,z:cz},u)<scale)tone(140+rand()*52)
+ launch(u,nearest,damage,clock,ground,bombs,strikes)
  }
  }
  for(let u of units){
@@ -1590,27 +1603,24 @@ function fight(dt){
  }}
  }
  for(let p of bombs){
- let b=p.target,d=dist(p,b),v=dt*(p.id==4?67:101)
- let f=clamp(1-d/p.travel,0,1)
- p.y=p.initial+(Math.max(0,Whill(b.x,b.z))+Math.max(2,b.air||0)-p.initial)*f+(p.id==4?Math.sin(f*PI)*15:0)
+ const b=p.target
  if(b.hp<=0||b.team==p.team){p.done=true;continue}
- if(d<v+b.r*.7){
- p.done=true;b.hp-=p.damage;b.hit=.12;explode(p.x,p.z,5,false,b.air)
+ if(fly(p,dt,clock,ground,strikes)){
+ p.done=true;b.hp-=p.damage;b.hit=.12
+ if(b.hp>0)strikes.hit(p,ground(b))
  if(p.id==4)for(let other of units)if(other!==b&&!other.air&&other.team!==p.team&&other.hp>0&&dist(other,b)<17){
  other.hp-=p.damage*.45;other.hit=.12
- if(other.hp<=0){if(other.team)casualties++;selection.delete(other);world.remove(other.obj,other.ring);explode(other.x,other.z,14)}
+ if(other.hp<=0){if(other.team)casualties++;selection.delete(other);world.remove(other.obj,other.ring);destroyed(other)}
  }
  if(b.hp<=0){
- explode(b.x,b.z,22,false,b.air);tone(90,.35)
+ destroyed(b)
  if(b.base){capture(b,p.team);if(mode=='end')return}
  else{if(b.team)casualties++;selection.delete(b);world.remove(b.obj,b.ring)}
  }
- }else{p.x+=(b.x-p.x)*v/d;p.z+=(b.z-p.z)*v/d}
+ }
  }
  bombs=bombs.filter(p=>!p.done);units=units.filter(u=>u.hp>0)
  for(let p of effects){
- if(p.c==='#363332'){p.vx+=(4-p.vx)*dt;p.vy+=3*dt}
- else if(p.c!=='#8dfbaf')p.vy-=16*dt
  p.x+=dt*p.vx;p.z+=dt*p.vz;p.y+=dt*p.vy;p.life-=dt}
  effects=effects.filter(p=>p.life>0)
 }
@@ -1655,9 +1665,8 @@ function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.f
 function render(){
  atmosphere()
  for(let u of units){
- let y=Math.abs(u.x-Wriver(Wcross(u.z)))<92&&Math.abs(Wcross(u.z)-u.z)<22?.624:Math.max(.15,Whill(u.x,u.z)+.12)
- if(u.air)y=Math.max(y,Whill(u.x,u.z)+.4)
- u.obj.visible=viewing!='tank'||u===focusCar||dist(u,focusCar)>40;let lift=u.air?u.air+Math.sin(clock*2+u.id)*.32:0
+ const y=ground(u)
+ u.obj.visible=viewing!='tank'||u===focusCar||dist(u,focusCar)>40;let lift=flightHeight(u,clock)
  u.obj.position.set(u.x,y+lift,u.z);u.shade.position.y=.042-lift
  for(let blade of u.rotors)blade.rotation.y=clock*blade.userData.dir*23;u.obj.rotation.y=u.angle;u.axis.rotation.y=u.aim-u.angle
  let d=dist({x:cx,z:cz},u)
@@ -1666,6 +1675,7 @@ function render(){
  u.ring.visible=selection.has(u)&&viewing!='tank'&&scale<320
  u.ring.position.set(u.x,y+.095+lift,u.z)
  }
+ strikes.render(bombs,cam)
  reflect(gpu,world,cam,scale,viewing,bank(cx/2,cz/2)<scale*.69)
  gpu.render(world,cam);ctx.clearRect(0,0,W,H);if(city?.active){dirty=false;return}regionOverlay()
  for(let u of [...forts,...units]){
@@ -1692,16 +1702,6 @@ function render(){
  let w=clamp(3900/scale,14,66);square(x-w/2-1,y-1,w+2,6,'#111c1c');square(x-w/2,y,Math.max(0,u.hp/u.max)*w,4,u.hit>0?'white':c)
  if(w>22)for(let i=1;i<4;i++)square(x-w*.5+i*w/4,y,1,4,'#07111999')
  }
- }
- for(let p of bombs){
- let [x,y]=screen(p,p.y),[a,b]=screen(p.target,p.y),angle=Math.atan2(b-y,a-x)
- const tracer=p.team?'#61caff':'#ffaf45',len=clamp(6*H/scale,4,58)
- let dx=x-len*Math.cos(angle),dy=y-len*Math.sin(angle)
- ctx.save();ctx.globalCompositeOperation='lighter'
- const streak=ctx.createLinearGradient(x,y,dx,dy)
- streak.addColorStop(0,'#fffad4');streak.addColorStop(.27,tracer);streak.addColorStop(1,tracer+'00')
- ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(dx,dy);ctx.strokeStyle=streak;ctx.lineWidth=clamp(len*.09,1,4);ctx.stroke()
- flare(ctx,x,y,clamp(len*.32,3,14),tracer);ctx.restore()
  }
  for(let p of effects)burst(ctx,screen,p,H/scale)
  ctx.globalAlpha=1
@@ -1879,6 +1879,7 @@ function gate(level){
 }
 function restoreBattle(b){
  // Rehydrate a fresh battlefield without triggering captures, purchases or payouts.
+ strikes.reset()
  mode=b.started?'fight':'ready';staged=true
  clock=lastCheckpoint=b.clock;gold=b.gold;lvl=b.lvl;cd=b.cd;wallBonus=b.wallBonus
  casualties=b.casualties;enemyWave=b.enemyWave;preferred=b.preferred
@@ -2016,7 +2017,7 @@ $('train').onclick=()=>{
 $('book').onclick=()=>show(chosen)
 $('repair').onclick=()=>{let a=mine().filter(u=>u.hp<u.max)
  if(!a.length&&forts[0].hp>=forts[0].max)return say('战车和主城耐久已满')
- for(let u of [...a,forts[0]]){u.hp=Math.min(u.max,u.hp+(u.base?220:65));explode(u.x,u.z,7,true)}
+ for(let u of [...a,forts[0]]){u.hp=Math.min(u.max,u.hp+(u.base?220:65));repairSparks(u.x,u.z)}
  gold-=120;cd=clock+11;city.save();say('维修完成');hud()}
 $('build').onclick=()=>{gold-=200+200*lvl;lvl++;forts[0].max+=350;forts[0].hp+=350;gate(lvl);city.save();say('主城升级　·　耐久与每车收益提高');hud()}
 $('home').onclick=()=>resetCamera(-3738,985,312,.46,.764)
@@ -2104,7 +2105,7 @@ function overlayTrail(){
 
 
 let keys=new Set(),drag=null
-onkeydown=e=>{if(preview>=0){if(e.code=='Escape')leave();return}if(e.code=='Space')e.preventDefault();keys.add(e.code);if(city?.active){if(e.code==='Escape')city.cancel();if(e.code==='KeyR'&&!e.repeat)city.rotate()}else if(e.code=='Escape')$('home').click()}
+onkeydown=e=>{if(testing){if(e.code==='Escape')$('rangeExit').click();return}if(preview>=0){if(e.code=='Escape')leave();return}if(e.code=='Space')e.preventDefault();keys.add(e.code);if(city?.active){if(e.code==='Escape')city.cancel();if(e.code==='KeyR'&&!e.repeat)city.rotate()}else if(e.code=='Escape')$('home').click()}
 onkeyup=e=>keys.delete(e.code);onblur=()=>{keys.clear();drag=null}
 cv.oncontextmenu=e=>e.preventDefault()
 cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?.84:1.19)}
@@ -2138,8 +2139,27 @@ cv.onpointerup=e=>{
 }
 cv.onpointercancel=()=>drag=null
 let lastCityTime=0,prev=0,lastHud=0,idleTime=0,waterFrame=0
+let testing=false,range
+function setupRange(){
+ function start(id){
+  keys.clear();drag=null;testing=true
+  document.body.classList.add('testing')
+  range??=createRange({gpu,environment:world.environment,maps:terrainMaps,canopy,roster,vehicle,footprint,thumbs,
+   sound:(k,event)=>{if(!muted)report(audio,k,event)}})
+  range.select(id);resize()
+ }
+ $('openRange').onclick=()=>{unlockSound();start(0)}
+ $('tryWeapon').onclick=()=>{unlockSound();start(preview)}
+ $('rangeExit').onclick=()=>{
+  testing=false;document.body.classList.remove('testing');resize()
+  lastCityTime=performance.now();dirty=true
+ }
+ $('rangeUI').addEventListener('pointerdown',unlockSound)
+ if(location.hash==='#range')start(0)
+}
 function frame(t){
  let dt=Math.min(.18,(t-prev)/1000);prev=t
+ if(testing){lastCityTime=t;range.draw(dt);requestAnimationFrame(frame);return}
  if(preview>=0){lastCityTime=t;if(dirty||autoTurn||preview==2)drawStudio(dt);requestAnimationFrame(frame);return}
  if(mode==='ready'&&!overview&&scale<950&&!viewing&&t-waterFrame>90&&dt<.12&&bank(cx/2,cz/2)<scale*.53){
   idleTime+=Math.min(.18,(t-waterFrame)/1000);waterFrame=t;dirty=true
@@ -2231,6 +2251,7 @@ function choose(i){
 }
 function show(i){
  if(preview<0){document.body.classList.add('displaying');$('museum').hidden=false;resize()}
+ $('tryWeapon').hidden=i>=7
  preview=i;let a=catalog[i]
  catalog.forEach((u,k)=>{u.obj.visible=i===k;$('g'+k).classList.toggle('active',i===k)})
  turn=i==7?.44:[0,4,5].includes(i)?.54:.677;pitch=i==7?.29:[0,5].includes(i)?.226:i==1?.487:.318;zoomFactor=i==6||i==3?1.132:1

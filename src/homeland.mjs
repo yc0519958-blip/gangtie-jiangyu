@@ -32,7 +32,7 @@ const names={...goods,armor:'泰坦',heavy:'破晓',jet:'隼影',recruit:'预备
 const costText=c=>Object.entries(c).filter(([,v])=>v).map(([k,v])=>(goods[k]||'₵')+' '+fmt(v)).join(' · ')
 const title=b=>catalog[b.id].name+(b.id==='road'?'':'  Lv.'+b.lv)
 const html=`
-<div id="views"><button id="residenceView">住宅近景</button><button id="street">步行街</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="farmView">农场</button><button id="yard">街区预览</button><button id="aerial">全城</button><button id="armorDemo">装甲示范城 ↗</button><button id="flightDemo">航空示范城 ↗</button></div>
+<div id="views"><button id="residenceView">住宅近景</button><button id="street">步行街</button><button id="bazaar">钟楼市集</button><button id="windView">风车磨坊</button><button id="farmView">农场</button><button id="yard">街区预览</button><button id="aerial">全城</button><button id="openRange">实弹试射</button><button id="armorDemo">装甲示范城 ↗</button><button id="flightDemo">航空示范城 ↗</button></div>
 <aside id="yardPanel">
  <div class="council"><strong>曙光街区</strong></div>
  <p>参观示范城期间，家园和战斗暂停。退出后继续原进度。</p>

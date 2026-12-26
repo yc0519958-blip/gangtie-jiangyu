@@ -385,3 +385,20 @@ header strong{white-space:nowrap}
 }
 @media(max-width:1200px){#townUI #townTabs button{padding:7px 6px}}
 @media(max-width:1020px){#exchange img{display:none}#exchange .ticket{padding-inline:5px}}
+
+#rangeUI,body.testing>:not(#rangeUI,#field,#load),body.testing:after{display:none!important}
+body.testing #rangeUI{position:absolute;inset:0;display:block!important;background:linear-gradient(#060e17c9,transparent 23%,transparent 70%,#081019e8);color:#fffcf4;z-index:4}
+#townUI #views #openRange,#tryWeapon,#rangeExit{background:linear-gradient(#ffe0a1,#e9aa50);color:#281c10;border-color:#ffdb91}
+.rTop,.rButtons,#rangePicks{display:flex;align-items:center;gap:8px}
+.rTop{padding:28px 3%;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.rTitle{border-left:3px solid #ffc45c;padding-left:16px;text-shadow:0 2px 6px #000}
+.rTitle small{color:#ffda93;letter-spacing:1px;font-size:14px;font-weight:bold}
+#rangeUnit{font-size:clamp(19px,2vw,32px);margin:4px 0 0;letter-spacing:2px}
+#rangeUI button{width:auto;white-space:nowrap}
+.rButtons{flex-wrap:wrap}
+.rButtons button:not(#rangeExit){background:#101e28cf;border-color:#8e9fa67a}
+#rangePicks{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);padding:7px;border:1px solid #95adb347;background:#0c141adc;border-radius:8px}
+#rangePicks button{padding:0 0 6px;overflow:hidden;background:#18252c;border-color:#44545a;flex:none}
+#rangePicks img{display:block;width:min(11vw,114px);margin-bottom:2px}
+#rangePicks .chosen{border-color:#ffcd72;color:#ffd688;background:#543617;box-shadow:0 0 0 1px #ffbf55}
+@media(max-width:840px),(max-height:550px){.rTop{padding:12px}.rButtons{gap:3px}.rButtons button{padding:6px;font-size:12px}#rangePicks{gap:3px;bottom:2%}#rangePicks button{font-size:12px}#rangePicks img{width:10vw}}

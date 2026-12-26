@@ -81,7 +81,12 @@ button.active{border-color:#ffc472!important;background:#62472c!important}
 <footer><button id="clean">隐藏标记</button><button id="select">全选部队</button><button class=hot id="attack">全军进攻</button><button id="close">近看单位</button><button id="base">近看主城</button><button id="out">－</button><button id="in">＋</button></footer>
 <div id="siege" hidden><button id="alarm" title="定位受袭据点"></button><button id="defend">选中部队回防</button></div>
 <div id="notice"></div><div id="end" hidden><h1 id="title"></h1><p id="report"></p><button id="replay">再来一局</button></div>
+<section id="rangeUI">
+ <div class="rTop"><div class="rTitle"><small>赤河试射场　 /　 <span id="rangeWeapon"></span></small><h2 id="rangeUnit"></h2></div>
+ <div class="rButtons"><button id="rangeTarget"></button><button id="rangeSpeed">慢放 0.35×</button><button id="rangePause">暂停</button><button id="rangeReplay">重新试射</button><button id="rangeExit">退出试射</button></div></div>
+ <div id="rangePicks"></div>
+</section>
 <section id="museum" hidden><div id="orbit"></div>
 <div id="dossier"><em id="serial"></em><h1 id="designation"></h1><b id="type"></b><p id="detail"></p><span id="stats"></span></div>
 <nav id="choices"></nav><button id="exit">返回战场　×</button>
-<div id="desk"><button id="prev">〈</button>拖动旋转　滚轮缩放<button id="spin">自动旋转</button><button id="next">〉</button></div></section><div id="load"><h2>现代纪元征服</h2>家园经营　·　工业生产　·　军团出征<br><br>正在载入城市与战区…</div><script>
+<div id="desk"><button id="tryWeapon">实弹试射</button><button id="prev">〈</button>拖动旋转　滚轮缩放<button id="spin">自动旋转</button><button id="next">〉</button></div></section><div id="load"><h2>现代纪元征服</h2>家园经营　·　工业生产　·　军团出征<br><br>正在载入城市与战区…</div><script>
