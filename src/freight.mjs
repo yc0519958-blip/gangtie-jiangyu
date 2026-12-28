@@ -47,6 +47,18 @@ add('school','技校通勤车','coach',0xcb902c,'机械技工通勤','home flat'
 add('college','大学通勤车','coach',0x2f5178,'师生与工程师通勤','flat home','in')
 add('gun','城防保障车','crate',0x515d44,'加固防护箱','army depot','in')
 
+// Routine supplies only. Emergency vehicles and fuel deliveries to power plants
+// are controlled by dispatchScene, using their actual incident and fuel state.
+add('pump','泵站检修车','crane',0x287fa8,'起重机与检修设备','depot','in')
+add('filter','净水保障车','tank',0x217683,'净水储罐','water home flat')
+add('well','原油槽车','tank',0x45433d,'原油储罐','refinery')
+add('refinery','成品油运输车','tank',0xc27d29,'燃油储罐','freight')
+add('freight','油运维护车','van',0xae6825,'输油管件与工具','depot','in')
+add('turbine','电站抢修车','crane',0xb58e2b,'起重机与发电设备','engine depot','in')
+add('fire','消防器材车','van',0xb33425,'防护服与消防器材','depot','in')
+add('clinic','医疗物资车','van',0x308586,'药品与医疗用品','depot','in')
+add('police','警务保障车','van',0x345685,'执勤装备与物资','depot','in')
+
 export const freightId=(b,order)=>b.id==='tank'&&order==='heavy'?'heavy':b.id
 export const siteName=b=>b?catalog[b.id].name:'北侧城门'
 const directions=[[0,1],[1,0],[0,-1],[-1,0]]

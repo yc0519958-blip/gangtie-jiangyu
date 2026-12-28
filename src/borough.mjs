@@ -1,4 +1,10 @@
 import {traffic} from './traffic.mjs'
+import {animalYard} from './livestock.mjs'
+import {dispatchScene} from './dispatch.mjs'
+import {stations as facilities} from './utilities.mjs'
+import {municipal} from './municipal.mjs'
+import {coach,axle} from './motorpool.mjs'
+import {boulevard} from './boulevard.mjs'
 import {residence} from './residences.mjs'
 import {crops} from './economy.mjs'
 import {farmstead} from './farmstead.mjs'
@@ -43,7 +49,7 @@ export function geometry(id,variant){
   }
  }
  function tree(x,z,h){
-  trees.push([x,z,h*1.42,r()])
+  trees.push([x,z,h*1.42,r(),id==='grove'])
  }
  const kit=streetKit(part,tree,r,plumes)
  function silo(x,z,h,w,c){
@@ -89,10 +95,16 @@ export function geometry(id,variant){
   kit.roof(x,h,z,w+.82,d+.92,Math.min(3.4,d*.29),roof,c)
  }
  const {w=1,d=1}=catalog[id]||{},a=w*pitch/2,b=d*pitch/2
- if(worksIds.has(id)){
+ if(facilities[id]){
+  municipal(id,part,kit,tree,plumes)
+ }else if(worksIds.has(id)){
   district(id,variant,part,kit,tree,plumes,r)
  }else if(id==='grove'){
   for(let j=0;j<7;j++)tree((r()-.5)*12,(r()-.5)*12,4+r()*8)
+ }else if(id==='truck'){
+  coach(part,variant)
+ }else if(id==='axle'){
+  axle(part)
  }else if(['rotor','wind','garden'].includes(id)){
   workshops(id,part,tree,kit,r)
  }else if(id==='road'){
@@ -170,7 +182,7 @@ function mesh(id,v=0){
  const tag=id+':'+v
  if(!cache.has(tag))cache.set(tag,geometry(id,v))
  const geo=cache.get(tag)
- if((worksIds.has(id)||id==='home'||id==='flat'||id==='water')&&!geo.userData.finish)geo.userData.finish=patina(geo)
+ if((facilities[id]||worksIds.has(id)||['home','flat','truck','axle','corn','wheat','flax','cow','hen'].includes(id))&&!geo.userData.finish)geo.userData.finish=patina(geo)
  const o=new T.Mesh(geo,geo.userData.finish||mat)
  o.castShadow=o.receiveShadow=true
  return o
@@ -187,12 +199,14 @@ export function thumbnails(gpu){
   if(c.id==='road')continue
   const m=mesh(c.id,c.id==='home'?2:c.id==='tailor'?1:c.id==='loom'?3:0),v=m.geometry.boundingSphere.center
   if(c.id==="wind"){const blades=mesh("rotor");blades.position.set(0,10.5,4.24);blades.rotation.z=.48;m.add(blades)}
+  const animals=['hen','cow'].includes(c.id)?animalYard({id:c.id,x:0,z:0}):null
+  if(animals){animals.model.position.y=.31;m.add(animals.model)}
   scene.add(m)
   const h=Math.max(10.8,6.3*Math.max(c.w,c.d)+3.7,v.y+2.6,worksIds.has(c.id)?m.geometry.boundingSphere.radius*.846:0)
   Object.assign(cam,{left:-h*1.8,right:h*1.8,top:h,bottom:-h})
   cam.position.set(24,36,52).add(v);cam.lookAt(v);cam.updateProjectionMatrix()
   gpu.render(scene,cam);images[c.id]=gpu.domElement.toDataURL()
-  scene.remove(m)
+  scene.remove(m);animals?.dispose()
  }
  return images
 }
@@ -201,10 +215,11 @@ function locate(o,b){
  o.position.set(p.x,0,p.z);o.rotation.y=b.rot*Math.PI/2
 }
 export function township(world,canopy,close,vehicle,footprint){
- const leaves=[canopy(1),canopy(2),canopy(3)],instances=[]
+ const leaves=[...boulevard(),canopy(1),canopy(2),canopy(3)],instances=[]
  const group=new T.Group(),lines=[],blocks=new T.Group()
  world.add(group);group.name="Dawn Borough";group.add(blocks)
- const crowd=streetLife(group)
+ const crowd=streetLife(group),dispatch=dispatchScene(group,mesh)
+ const yards=new Map()
  const sources=[],rotors=[],fields=[],stations=[]
  const ropeGeo=new T.CylinderGeometry(.045,.045,1,6)
  const ropePaint=new T.MeshStandardMaterial({color:0x38322a})
@@ -259,7 +274,7 @@ export function township(world,canopy,close,vehicle,footprint){
  smoke.frustumCulled=false;smoke.count=0;group.add(smoke)
  const puff=new T.Object3D()
  const transport=traffic(group,vehicle)
- let city
+ let city,lastTime=0
  for(let j=-4;j<0;j++){
   const o=mesh('road',5);locate(o,{x:0,z:j,rot:0,id:'road'});group.add(o)
  }
@@ -283,6 +298,9 @@ export function township(world,canopy,close,vehicle,footprint){
   if(ghost.visible){ghost.geometry=mesh(b.id,b.id==='road'?15:['home','flat','market','hall','bakery','loom','tailor'].includes(b.id)?Math.abs(b.x+2*b.z+1)%4:0).geometry;locate(ghost,b);ghost.position.y=.38}
  }
  function rebuild(t,net,a,example=false){
+  const retained=new Set(t.plots)
+  for(const [b,yard] of yards)if(!retained.has(b)){yard.dispose();yards.delete(b)}
+  dispatch.update(t,a)
   stations.length=0;fields.length=0;rotors.length=0;city=t;crowd.rebuild(t,net,a.reason);sources.length=0
   for(const o of instances)o.dispose()
   instances.length=0
@@ -308,6 +326,13 @@ export function township(world,canopy,close,vehicle,footprint){
    if(worksIds.has(b.id))v=b.lv-1
    const o=mesh(b.id,v);locate(o,b);blocks.add(o)
    if(!worksIds.has(b.id)&&!['home','flat','hall','market','bakery','loom','tailor'].includes(b.id))o.scale.y=1+.14*(b.lv-1)
+   if(b.id==='hen'||b.id==='cow'){
+    if(!yards.has(b))yards.set(b,animalYard(b))
+    const {model}=yards.get(b)
+    // Keep physical proportions as higher level buildings become taller.
+    model.position.y=.311;model.scale.y=1/o.scale.y
+    o.add(model)
+   }
    if(b.id==='tank'){
     if(b.compact)o.scale.set(2/3,.74,.5)
     const running=!a.reason.has(b)
@@ -328,10 +353,11 @@ export function township(world,canopy,close,vehicle,footprint){
    }
   }
   const foliage=new Map()
-  for(const item of blocks.children)for(const [x,z,h,r] of item.geometry.userData.trees){
+  for(const item of blocks.children)for(const [x,z,h,r,far] of item.geometry.userData.trees){
    const v=new T.Vector3(x,0,z).applyQuaternion(item.quaternion).add(item.position)
    const matrix=new T.Matrix4().makeRotationY(r*6).scale(new T.Vector3(h*.81,h,h*.81)).setPosition(v)
-   const i=h<6.17?1:r<.31?0:r<.86?1:2
+   const roll=Math.abs(Math.sin(v.x*73+v.z*31))**2
+   const i=far?3+(h<6.17?1:r<.31?0:r<.86?1:2):(roll<.52?0:roll<.94?1:2)
    const key=[i,Math.floor(v.x/76),Math.floor(v.z/76)].join('/')
    if(!foliage.has(key))foliage.set(key,{i,arr:[]})
    foliage.get(key).arr.push(matrix)
@@ -343,6 +369,7 @@ export function township(world,canopy,close,vehicle,footprint){
   })
  }
  function animate(t,phase=1){
+  dispatch.animate(t,phase)
   grow(fields,t,phase,mat)
   for(const blades of rotors)blades.rotation.z=.421+t*.47
   const near=close()
@@ -358,8 +385,10 @@ export function township(world,canopy,close,vehicle,footprint){
    }
   })
   smoke.instanceMatrix.needsUpdate=true
+  const dt=Math.max(0,t-lastTime);lastTime=t
+  if(near&&dt>0)for(const yard of yards.values())yard.advance(Math.min(dt,1))
   transport.animate(t,crowd.walkers,near)
  }
  hint(null)
- return {hint,rebuild,animate,transport}
+ return {hint,rebuild,animate,transport,dispatch,feed:b=>yards.get(b)?.feed()}
 }

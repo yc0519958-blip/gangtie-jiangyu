@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {flags,masonry,boards} from './oldtown.mjs'
 const stone=0xb19e81,cream=0xe8d0a7,oak=0x70422e,iron=0x273533,turquoise=0x388c95,brick=0xa55332
-const shrub=new T.IcosahedronGeometry(.5,0)
+const petal=new T.IcosahedronGeometry(.5,0)
 const cube=new T.BoxGeometry(),drum=new T.CylinderGeometry(.5,.5,1,24),tower=new T.CylinderGeometry(.277,.5,1,20),tip=new T.ConeGeometry(.5,1,16),round=new T.SphereGeometry(.5,12,9)
 export function workshops(id,part,tree,kit,r){
  const {barrel,arch,lantern,bench}=kit
@@ -41,12 +41,15 @@ export function workshops(id,part,tree,kit,r){
    const x=s*5.25,z=v*5.25
    slab(x,.33,z,4.31,.35,4.3,cream)
    slab(x,.58,z,3.9,.32,3.9,0x577034)
-   // A boxwood border around each planted square with smaller seasonal blooms.
-   for(let k=0;k<4;k++)for(let j=-3;j<=3;j++){
-    const a=k*Math.PI*.5,dx=Math.cos(a),dz=Math.sin(a)
-    const u=x+dx*1.52+dz*j*.444,w=z+dz*1.52-dx*j*.444
-    part(u,.86+r()*.1,w,.79,.64,.79,j%2?0x466633:0x628039,shrub,j)
-    for(let q=0;q<3;q++)part(u+(r()-.5)*.44,1.12+r()*.11,w+(r()-.5)*.44,.246,.21,.245,[0xb92d33,0xffe5ab,0xe98e2c][q],shrub)
+   for(let j=0;j<36;j++){
+    const u=x+(j%6-2.5)*.589+(r()-.5)*.133,f=z+(Math.floor(j/6)-2.5)*.589+(r()-.5)*.133
+    const y=.928+r()*.234,c=[0xca4431,0xffe7bf,0xf2a937][Math.floor(j/12)]
+    part(u,y-.173,f,.828,.589,.789,j%2?0x427436:0x5e862d,petal,j)
+    for(let i=0;i<3;i++){
+     const a=i*2.094+j
+     part(u+.145*Math.sin(a),y+.121,f+.145*Math.cos(a),.263,.238,.258,c,petal,a)
+    }
+    part(u,y+.194,f,.153,.169,.151,0xffb232,petal)
    }
    if(s===v)tree(x,z,5.31);else lantern(x,z)
   }
@@ -60,44 +63,5 @@ export function workshops(id,part,tree,kit,r){
    }
   }
   part(0,3.99,0,.78,.78,.78,0xb28543,round)
- }
-}
-
-
-export function livestock(part,big,rand){
- const organic=new T.IcosahedronGeometry(.5,1),small=new T.IcosahedronGeometry(.5,0)
- for(let i=0;i<(big?12:15);i++){
-  const a=rand()*6.283,s=(.84+rand()*.22)*(big?1:.47)
-  const x=((i%4)-1.5)*(big?6.25:3.06)+(rand()-.5)*s*2.9
-  const z=(big?1.81:1.35)+Math.floor(i/4)*(big?4.69:1.48)+(rand()-.5)*s
-  const coat=i%3?0xf2e8ca:big?0x693725:0xa34e27
-  const model=(u,y,v,w,h,d,c,g=organic,rx=0)=>part(x+(u*Math.cos(a)+v*Math.sin(a))*s,.31+s*y,z+(v*Math.cos(a)-u*Math.sin(a))*s,w*s,h*s,d*s,c,g,0,rx,a)
-  if(big){
-   model(0,1.35,0,1.12,1.26,2.51,coat)
-   model(0,1.52,1.19,.83,.93,1.27,coat,organic,.3)
-   model(0,1.62,1.84,.81,.96,.96,iron)
-   model(0,1.32,2.14,.69,.46,.55,0xcf9580)
-   model(0,1.17,-1.23,.097,1.07,.084,oak)
-   for(const j of [-1,1]){
-    model(j*.45,1.98,1.72,.49,.18,.29,oak)
-    model(j*.292,1.74,2.11,.114,.109,.17,0xf6dcb7)
-    model(j*.26,2.11,1.76,.113,.32,.12,cream,tip)
-    for(const k of [-1,1]){
-     model(j*.32,.662,k*.77,.31,1.11,.3,coat)
-     model(j*.32,.147,k*.77,.25,.29,.32,iron)
-    }
-    if(i%3){
-     model(j*.473,1.37,-.47,.24,.76,.87,iron)
-     model(j*.38,1.65,.43,.39,.61,.76,iron)
-    }
-   }
-  }else{
-   model(0,.65,0,.89,.88,1.21,coat)
-   model(0,1.21,.39,.55,.69,.55,coat)
-   model(0,1.56,.414,.18,.27,.48,0xca3220,small)
-   model(0,1.14,.727,.28,.24,.312,0xe8a329,small)
-   model(0,.94,-.55,.61,.53,.92,oak,organic,.72)
-   for(const s of [-1,1])model(s*.162,.25,.03,.082,.49,.081,0xbe8127,cube)
-  }
  }
 }

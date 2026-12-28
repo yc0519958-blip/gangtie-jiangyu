@@ -11,6 +11,7 @@ function occlusion(geo){
  const grid=new Uint8Array(nx*ny*nz),tmp=new Float32Array(grid.length)
  const p=geo.attributes.position,a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3()
  for(let i=0;i<p.count;i+=3){
+  if(geo.attributes.crop?.getX(i)>.5)continue
   a.fromBufferAttribute(p,i).sub(lo).multiply(f)
   b.fromBufferAttribute(p,i+1).sub(lo).multiply(f).sub(a)
   c.fromBufferAttribute(p,i+2).sub(lo).multiply(f).sub(a)

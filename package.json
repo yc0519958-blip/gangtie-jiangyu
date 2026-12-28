@@ -5,8 +5,11 @@
   "private": true,
   "scripts": {
     "build": "node build.cjs",
-    "test": "node tests/size.mjs && node tests/check.mjs && node tests/pick.mjs && node tests/town.mjs && node tests/industrial.mjs && node tests/aviation.mjs && node tests/armor.mjs && node tests/gameplay.mjs && node tests/campaign.mjs && node tests/logistics.mjs && node tests/exchange.mjs && node tests/residences.mjs && node tests/ordnance.mjs && node tests/woodland.mjs && node tests/freight.mjs",
+    "test": "node tests/size.mjs && node tests/check.mjs && node tests/pick.mjs && node tests/town.mjs && node tests/industrial.mjs && node tests/aviation.mjs && node tests/armor.mjs && node tests/gameplay.mjs && node tests/campaign.mjs && node tests/logistics.mjs && node tests/exchange.mjs && node tests/residences.mjs && node tests/ordnance.mjs && node tests/woodland.mjs && node tests/freight.mjs && node tests/boulevard.mjs && node tests/utilities.mjs && node tests/flock.mjs",
+    "test:animals": "node tests/animals.cjs",
     "test:exchange": "node tests/exchange.cjs",
+    "test:municipal": "node tests/municipal.cjs",
+    "test:uhd": "node tests/uhd.cjs",
     "test:home": "node tests/homeland.cjs",
     "test:freight": "node tests/freight.cjs",
     "test:scenery": "node tests/scenery.cjs",
