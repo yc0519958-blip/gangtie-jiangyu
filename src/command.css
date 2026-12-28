@@ -440,3 +440,5 @@ body.testing #rangeUI{position:absolute;inset:0;display:block!important;backgrou
 #stockName{padding:0 8px;color:#f4d492}
 #townUI #stockView button{font-size:13px;white-space:nowrap;padding:7px 11px;width:auto}
 @media(max-width:1230px){#stockView:not([hidden]){bottom:165px}}
+
+#townUI.visiting #yardPanel{overflow-y:auto;max-height:100%;scrollbar-color:#876e48 #10171c}

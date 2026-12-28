@@ -19,11 +19,11 @@ export function farmstead(id,a,part,tree,r,plant){
  const round=(x,y,z,w,h,c,g=drum)=>part(x,y,z,w,h,w,c,g)
  const beam=(x,y,z,dx,dy,t,c,depth=t)=>block(x,y,z,Math.hypot(dx,dy),t,depth,c,0,Math.atan2(dy,dx))
  const disk=(x,y,z,w,d,c)=>part(x,y,z,w,.037,d,c,leaf)
- block(0,.15,0,2*a-.27,.3,2*a-.27,cow||hen?0x85a554:0x865735)
+ block(0,.15,0,2*a-.27,.3,2*a-.27,cow||hen?0x849250:0x865735,cow||hen?6.25:0)
  // Posts and stone piers have real openings at the barn and at the loading bay.
  const edge=a-.61
  for(const s of [-1,1])for(const across of [true,false]){
-  const at=(u,y,w,h,d,c)=>across?block(u,y,edge*s,w,h,d,c):block(edge*s,y,u,d,h,w,c)
+  const at=(u,y,w,h,d,c)=>across?block(u,y,edge*s,w,h,d,c,boards):block(edge*s,y,u,d,h,w,c,boards)
   const gate=across&&s<0,side=!across&&big&&s<0
   const split=gate?(big?-9.35:-1.8):-3.42
   for(const [l,f] of gate||side?[[-edge,split-2.12],[split+2.12,edge]]:[[-edge,edge]]){
@@ -33,7 +33,7 @@ export function farmstead(id,a,part,tree,r,plant){
     at(u,.94,.24,1.31,.24,0x945b30)
     at(u,1.63,.29,.11,.29,ivory)
    }
-   for(const h of [.79,1.31])at((l+f)/2,h,f-l,.152,.14,0xecc894)
+   for(const h of [.79,1.31])at((l+f)/2,h,f-l,.152,.14,0xc19868)
   }
   if(gate||side){
    for(const j of [-1,1]){
@@ -54,13 +54,16 @@ export function farmstead(id,a,part,tree,r,plant){
   const x=(r()-.5)*(2*a-3),z=s*(a-1.16-r()*.24)
   if(s<0&&Math.abs(x+(big?9.35:1.8))<2.6)continue
   const h=.47+r()*.93
-  part(x,.34+h*.26,z,1.2+r(),h,1.12,i%2?0x557734:0x768c32,tuft,r()*.31)
+  for(let k=0;k<5;k++){
+   const u=x+(r()-.5)*1.22,v=z+(r()-.5)*.53
+   part(u,.35+h*r()*.34,v,.47+r()*.46,h*.67,.5+r()*.51,[0x425a28,0x637829,0x829433][k%3],tuft,r()*.43)
+  }
   if(i%3===0)for(let j=0;j<4;j++)part(x+r()-.5,.34+h*.68,z+r()*.44-.22,.24,.23,.25,j%2?0xffb328:0xffebaf,tuft)
  }
  if(big){
-  block(-7,.313,-8.25,15,.026,13.86,0xb58755)
+  block(-7,.313,-8.25,15,.026,13.86,0x946841,6.25)
   for(const x of [-10.35,-8.35])block(x,.337,-14.12,.39,.022,2.52,0x86603d)
-  for(let i=0;i<43;i++)disk(-13.9+r()*13,.344,-14+r()*12,1.1+r()*1.41,.37+r()*.7,i%3?0xbf905b:0x996c40)
+  if(!cow)for(let i=0;i<43;i++)disk(-13.9+r()*13,.344,-14+r()*12,1.1+r()*1.41,.37+r()*.7,i%3?0xbf905b:0x996c40)
   barn()
   if(cow||flax)waterTower()
   else granary()
@@ -71,7 +74,7 @@ export function farmstead(id,a,part,tree,r,plant){
    pasture()
   }
  }else if(hen){
-  block(-1.8,.34,-4.38,8,.08,4.69,0xb69359)
+  block(-1.8,.34,-4.38,8,.08,4.69,0xb69359,6.25)
   for(const x of [-4.3,.7])for(const z of [-5.6,-2.95])block(x,.85,z,.28,1.46,.28,oak)
   block(-1.8,2.31,-4.3,5.6,2.23,3.45,red,boards)
   for(const x of [-4.5,-1.8,.9])block(x,2.3,-2.54,.17,2.25,.16,ivory)
@@ -98,16 +101,9 @@ export function farmstead(id,a,part,tree,r,plant){
  }
  if(!cow&&!hen)beds(id,part,r,plant)
  if(hen){
-  // Dust baths, scattered straw and grass tufts leave the ramp clear.
-  for(let i=0;i<9;i++){
-   const u=r()*10-5,v=.78+r()*4.74
-   for(let j=0;j<6;j++)disk(u+r()*1.22-.61,.307+j*.002,v+r()*.79-.39,.58+r()*.99,.43+r()*.667,j%2?0xbaa465:0xb19d56)
-  }
-  for(let i=0;i<236;i++){
-   const x=(r()-.5)*13.48,z=r()*6.59,high=Math.abs(x)>5.97||z>5.67
-   const h=(high?.258:.063)*(.63+r()*.81)
-   for(let j=-1;j<2;j++)part(x+j*.049,.33+.39*h,z,.053,h,.059,[0x608034,0x96ad50,0xb8b955][i%3],tuft,-j*.48)
-   if(i%4===0)block(x,.333,z,.202,.021,.033,straw,0,0,0,r()*3.14)
+  for(let i=0;i<98;i++){
+   const x=(r()-.5)*13.48,z=r()*6.59
+   block(x,.325,z,.13+r()*.173,.019,.024,straw,0,0,0,r()*3.14)
   }
   for(const x of [-5.5,5.5]){
    round(x,.434,-.81,1.42,.238,iron)
@@ -270,17 +266,27 @@ export function farmstead(id,a,part,tree,r,plant){
    }
    block(x+1.84,1.86,z+j*.55,.19,.23,.29,ivory)
   }
+  for(const side of [-1,1]){
+   block(x+.827,1.847,z+side*.761,1.76,.087,.033,0xe9bc64)
+   for(let k=0;k<8;k++)block(x+1.015+k*.092,1.533,z+side*.765,.037,.393,.057,iron,7,-.18)
+   block(x-.88,2.739,z+side*.901,1.49,.053,.067,iron,7)
+   block(x-.319,2.32,z+side*.929,.197,.048,.084,iron)
+   block(x-.088,2.873,z+side*1.071,.083,.075,.431,iron)
+   block(x-.054,2.708,z+side*1.254,.153,.272,.103,iron,7)
+   for(let k=0;k<6;k++){
+    const t=k*Math.PI/3
+    part(x-1+.323*Math.cos(t),1.19+.323*Math.sin(t),z+side*1.449,.07,.083,.07,iron,drum,0,Math.PI/2)
+   }
+   for(let k=0;k<2;k++)block(x+.129,.73+k*.318,z+side*.831,.498,.061,.37,iron,7)
+  }
+  block(x-.88,3.225,z,1.73,.044,1.96,0xb4aa92)
+  block(x-.88,3.256,z,.93,.039,1.04,glass,8)
+  round(x-1.401,3.354,z-.58,.198,.21,0xe19e24)
   block(x+1.81,1.52,z,.091,.67,.77,iron)
   for(let j=0;j<4;j++)block(x+1.88,1.31+j*.13,z,.06,.041,.69,ivory)
   round(x+.62,2.64,z-.46,.15,1.31,iron)
  }
  function pasture(){
-  for(let i=0;i<164;i++){
-   const x=r()*28-14,z=r()*27-13
-   if(x<1&&z<0)continue
-   disk(x,.31,z,1.1+r()*2,.9+r()*1.3,i%3?0x90aa51:0x78964d)
-   if(i%3===0)for(let j=0;j<4;j++)part(x+j*.16,.49,z,.19,.4+r()*.4,.24,0x617f32,tuft,(r()-.5)*.75)
-  }
   // Open-sided, timber-framed feeding shelter.
   for(const x of [3,7.5,12])for(const z of [-11.6,-8.1]){
    block(x,2.12,z,.34,3.76,.34,oak)
@@ -297,7 +303,14 @@ export function farmstead(id,a,part,tree,r,plant){
   }
   for(let j=0;j<11;j++)part(3.77+j*.74,1.05,-9.74,1.13,.81+r()*.52,1.52,straw,tuft)
   block(6,.73,-5.23,6.13,.66,1.92,0x776857)
-  block(6,1.08,-5.23,5.87,.12,1.64,0x488e99)
+  block(6,1.08,-5.23,5.87,.12,1.64,0x437674)
+  for(let j=0;j<23;j++)block(3.43+r()*5.17,1.144,-5.8+r()*1.14,.11+r()*.41,.006,.023,j%3?0x6c9d97:0xd9cdad,0,0,0,r()*.51)
+  for(let j=0;j<6;j++){
+   const u=3.13+1.144*j
+   block(u,.73,-4.254,.058,.685,.032,iron,7)
+   block(u,.884,-4.224,.048,.063,.036,honey)
+  }
+  for(const s of [-1,1])block(6+s*3.08,1.17,-5.23,.16,.23,1.98,0xaca08a)
   for(const s of [-1,1])block(6,1.17,-5.23+s*.91,6.31,.23,.16,ivory)
   tree(13.74,-2.28,6.05)
  }

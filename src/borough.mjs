@@ -1,3 +1,5 @@
+import {shelterbelt} from './countryside.mjs'
+import {meadow} from './meadow.mjs'
 import {traffic} from './traffic.mjs'
 import {animalYard} from './livestock.mjs'
 import {dispatchScene} from './dispatch.mjs'
@@ -49,7 +51,7 @@ export function geometry(id,variant){
   }
  }
  function tree(x,z,h){
-  trees.push([x,z,h*1.42,r(),id==='grove'])
+  trees.push([x,z,h*1.42,r()])
  }
  const kit=streetKit(part,tree,r,plumes)
  function silo(x,z,h,w,c){
@@ -99,8 +101,6 @@ export function geometry(id,variant){
   municipal(id,part,kit,tree,plumes)
  }else if(worksIds.has(id)){
   district(id,variant,part,kit,tree,plumes,r)
- }else if(id==='grove'){
-  for(let j=0;j<7;j++)tree((r()-.5)*12,(r()-.5)*12,4+r()*8)
  }else if(id==='truck'){
   coach(part,variant)
  }else if(id==='axle'){
@@ -184,6 +184,7 @@ function mesh(id,v=0){
  const geo=cache.get(tag)
  if((facilities[id]||worksIds.has(id)||['home','flat','truck','axle','corn','wheat','flax','cow','hen'].includes(id))&&!geo.userData.finish)geo.userData.finish=patina(geo)
  const o=new T.Mesh(geo,geo.userData.finish||mat)
+ if(id==='hen'||id==='cow')o.add(meadow(id==='cow'))
  o.castShadow=o.receiveShadow=true
  return o
 }
@@ -305,12 +306,6 @@ export function township(world,canopy,close,vehicle,footprint){
   for(const o of instances)o.dispose()
   instances.length=0
   blocks.clear();transport.rebuild(t,net,a,example)
-  for(let x=-4;x<17;x++)for(let z=0;z<19;z++){
-   if(net.tiles.has(key(x,z))||Math.sin(x*12.4-z*29.3)<.15)continue
-   if(x>=-2&&x<=11&&z>=2&&z<=10)continue
-   const grove=mesh('grove',Math.abs(x+z)%4)
-   locate(grove,{id:'home',x,z,rot:0});blocks.add(grove)
-  }
   for(const b of t.plots){
    let v=0
    if(b.id==='road'){
@@ -353,18 +348,27 @@ export function township(world,canopy,close,vehicle,footprint){
    }
   }
   const foliage=new Map()
-  for(const item of blocks.children)for(const [x,z,h,r,far] of item.geometry.userData.trees){
-   const v=new T.Vector3(x,0,z).applyQuaternion(item.quaternion).add(item.position)
-   const matrix=new T.Matrix4().makeRotationY(r*6).scale(new T.Vector3(h*.81,h,h*.81)).setPosition(v)
+  function plant(v,h,r,far){
+   const tint=.5+.5*Math.sin(v.x*1.31+v.z*.472)
+   const broad=h*(far&&h<6?.99:.73+.16*tint)
+   const matrix=new T.Matrix4().makeRotationY(r*6+v.z).scale(new T.Vector3(broad,h,broad*(.85+.23*r))).setPosition(v)
    const roll=Math.abs(Math.sin(v.x*73+v.z*31))**2
-   const i=far?3+(h<6.17?1:r<.31?0:r<.86?1:2):(roll<.52?0:roll<.94?1:2)
+   const i=far?3+(h<6.17?1:r<.28?0:r<.89?1:2):(roll<.52?0:roll<.94?1:2)
    const key=[i,Math.floor(v.x/76),Math.floor(v.z/76)].join('/')
    if(!foliage.has(key))foliage.set(key,{i,arr:[]})
    foliage.get(key).arr.push(matrix)
   }
+  for(const item of blocks.children)for(const [x,z,h,r] of item.geometry.userData.trees){
+   plant(new T.Vector3(x,0,z).applyQuaternion(item.quaternion).add(item.position),h,r,false)
+  }
+  for(const [x,z,h,r] of shelterbelt(net))plant(new T.Vector3(x,0,z),h,r,true)
   foliage.forEach(({arr,i})=>{
    const o=new T.InstancedMesh(...leaves[i],arr.length)
-   arr.forEach((v,j)=>o.setMatrixAt(j,v))
+   arr.forEach((v,j)=>{
+    o.setMatrixAt(j,v)
+    const seed=Math.sin(v.elements[12]*1.31+v.elements[14]*.472)
+    o.setColorAt(j,new T.Color(seed>.74?0xffe5ad:seed<-.57?0xbfd6c1:0xecf3df).multiplyScalar(1.06+seed*.16))
+   })
    o.castShadow=o.receiveShadow=true;blocks.add(o);instances.push(o)
   })
  }

@@ -17,12 +17,12 @@ function sprays(random){
    if(n>0){
     for(const s of [-1,0,1])twig(X,Y,a*.78+s*(.43+random()*.55),len*(s?.56:.74)+random()*17,n-1)
    }
-   if(n<3)for(let i=0;i<6;i++){
+   if(n<3)for(let i=0;i<11;i++){
     const t=random(),light=43+random()*24-n*6
     g.save();g.translate(x+t*(X-x),y+t*(Y-y))
     g.rotate(a+(i%2?1:-1)*(.44+random()*1.63))
-    const h=34+random()*42,w=h*(.27+random()*.24)
-    g.fillStyle='hsl('+(65+random()*42)+',39%,'+light+'%)'
+    const h=22+random()*32,w=h*(.27+random()*.24)
+    g.fillStyle='hsl('+(61+random()*38)+',34%,'+light+'%)'
     g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-w,0,-w,-h*.7,0,-h)
     g.bezierCurveTo(w,-h*.69,w,-h*.26,0,0);g.fill()
     g.strokeStyle="rgba(235,255,176,.47)";g.lineWidth=1.7;g.beginPath();g.moveTo(0,0);g.lineTo(0,-h*.86);g.stroke();g.restore()
@@ -59,26 +59,32 @@ export function boulevard(){
     if(i)idx.push(j-2,j,j-1,j,j+1,j-1)
    }
   }
-  const thin=type===1,tip=new V(.025,.91,-.014)
+  const thin=type===1,tip=new V(.04,.91,-.026)
+  for(let k=0;k<5;k++){
+   const a=2.4*k
+   branch(new V(0,.17,0),new V(Math.sin(a)*.088,.002,Math.cos(a)*.088),.024,.009)
+  }
   branch(new V(),tip,.037,.005)
   for(let i=0;i<26;i++){
-   const a=i*2.4+r()*.4,t=i/26,y=.25+.57*t
+   const a=i*2.4+r()*.64,t=i/26,y=.243+.55*t
    const axis=new V(Math.sin(a),0,Math.cos(a))
-   const length=(thin?.105:.203)*(.68+.43*Math.sin(t*4))*(.58+.7*r())
+   const length=(thin?.121:.233)*(.64+.42*Math.sin(t*4))*(.66+.69*r())
    const base=tip.clone().multiplyScalar(y/.91)
    const mid=base.clone().addScaledVector(axis,length*.57).add(new V(0,.104,0))
-   const end=base.clone().addScaledVector(axis,length).add(new V(0,.17,0))
+   const end=base.clone().addScaledVector(axis,length).add(new V(0,.132+.079*r(),0))
+   const fork=mid.clone().add(new V(Math.cos(a)*.076,.089,-Math.sin(a)*.076))
+   branch(mid,fork,.008,.002)
    branch(base,mid,.014,.009);branch(mid,end,.009,.002)
-   for(let k=0;k<6;k++){
+   for(let k=0;k<7;k++){
     const yaw=a+k*2.4,pitch=.22+r()*1.6
     const right=new V(Math.cos(yaw),0,-Math.sin(yaw))
     const rise=new V(Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),Math.cos(yaw)*Math.sin(pitch))
     const width=(thin?.247:.341)*(.73+r()*.55),atlas=(i+k)%4
     const j=p.length/3
     for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
-     const pos=mid.clone().lerp(end,.7).addScaledVector(right,(u-.5)*width*1.54).addScaledVector(rise,(v-.19)*width)
+     const pos=mid.clone().lerp(k<2?fork:end,.61+.45*r()).addScaledVector(right,(u-.5)*width*1.54).addScaledVector(rise,(v-.19)*width)
      const normal=pos.clone().sub(mid).addScaledVector(axis,.09).addScaledVector(up,.24).normalize()
-     const c=new T.Color([0xcada92,0x91bd91,0xffb754][type]).multiplyScalar((.46+t*.67)*(v?1.34:.54))
+     const c=new T.Color([0xd5db9e,0x98bf9e,0xffaf61][type]).multiplyScalar((.49+t*.72)*(v?1.36:.55))
      vertex(pos,normal,c,(atlas%2+u)*.5,(Math.floor(atlas/2)+v)*.5)
     }
     idx.push(j,j+1,j+2,j,j+2,j+3)

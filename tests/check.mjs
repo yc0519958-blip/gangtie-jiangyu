@@ -7,6 +7,17 @@ new Function('roster',`let preferred=-1,pits=[],works=false,industryTick=dt=>{if
 setup();mapGrid();mode='fight'
 let route=pathFor(forts[0]);if(costs.some((c,i)=>c&&route[i]<0))throw Error('Disconnected map')
 console.log('Disconnected',costs.filter((c,i)=>c&&route[i]<0).length,'Fort routes',forts.map(f=>route[openSpot(f.x,f.z)]),'Starting blockers',units.filter(u=>!u.air&&blocked(u.x,u.z)).map(u=>[u.x,u.z]))
+if(units.some(u=>!u.air&&blocked(u.x,u.z)))throw Error('Blocked starting vehicle')
+for(const [x,z,w,d] of towns)for(const dx of [-.5,0,.5])for(const dz of [-.5,0,.5]){
+ if(roadDist(x+dx*w,z+dz*d)<9)throw Error('Building over pavement '+[x,z])
+}
+for(const path of roads)for(let i=1;i<path.length;i++){
+ const [x,z]=path[i-1],[u,v]=path[i],n=Math.ceil(Math.hypot(u-x,v-z)/4)
+ for(let j=0;j<=n;j++){
+  const a=x+(u-x)*j/n,b=z+(v-z)*j/n
+  if(a>1780&&b>802&&bank(a,b)<6)throw Error('Gap on coastal road '+[a,b])
+ }
+}
 for(let v of Wbridges){let u={x:Wriver(v)-69,z:v,stats:roster[0],angle:1.5,team:0},t={x:Wriver(v)+62,z:v};for(let k=0;k<650&&dist(u,t)>6;k++){steer(u,t,.04); if(wet(u.x,u.z))throw Error('fell in river '+JSON.stringify(u))}
 if(dist(u,t)>6)throw Error('Bridge '+v)
 console.log('Bridge',v,dist(u,t).toFixed(1))}

@@ -29,7 +29,14 @@ export function surfacing(shader){
    float line=1.-smoothstep(.014,.062,sep);
    float shine=1.-smoothstep(.026,.12,cell.y);
    float shade=1.-smoothstep(.005,roof?.29:.125,1.-cell.y);
-   float variance=street?.58:.32;
+   float variance=street?.51:.33;
+   if(street){
+    vec2 verge=abs(localP.xz);
+    float ruts=abs(min(verge.x,verge.y)-1.23);
+    float tire=(1.-smoothstep(.035,.54,ruts))*.129;
+    float sand=.043*sin(dot(localP.xz,vec2(.79,1.37))+.74*grain2(floor(p*2.)));
+    diffuseColor.rgb*=vec3(1.13,1.028,.929)*(.95+sand-tire);
+   }
    diffuseColor.rgb*=1.+lod*(variance*(v-.5)+.32*shine-.33*shade-.39*line);
    if(tag<1.5)diffuseColor.rgb+=vec3(.088,.063,.041)*line*lod;
   }

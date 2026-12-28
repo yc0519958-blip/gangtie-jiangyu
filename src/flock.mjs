@@ -31,7 +31,7 @@ export function flock(id,seed){
   const x=(i%cols-(cols-1)*.5)*(big?6.1:2.53)+(r()-.5)*.64
   const z=(big?1.51:1.28)+Math.floor(i/cols)*(big?4.64:1.91)+r()*.38
   const b={x,z,size,radius:size*(big?1.57:.589),angle:r()*tau,step:r()*tau,
-   style:big?(i%3?'dairy':'brown'):chick?'chick':rooster?'rooster':i%3?'white':'rust',
+   style:big?(i>=10?'calf':i%3?'dairy':'brown'):chick?'chick':rooster?'rooster':i%3?'white':'rust',
    phase:r()*tau,gait:0,neck:0,pace:(big?.94:1.17)*(.79+r()*.41)}
   choose(b)
   if(i%3===0)rest(b,true)

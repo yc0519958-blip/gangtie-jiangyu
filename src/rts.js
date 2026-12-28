@@ -1,3 +1,4 @@
+import {fieldTextures} from './meadow.mjs'
 import {fleet} from './freight.mjs'
 import {catalog as buildings} from './town.mjs'
 import {carriage} from './carriage.mjs'
@@ -67,12 +68,12 @@ async function init(){
  geo.twin=geo.gun.map(twinCannon)
  garage[4].head=missileDeck(garage[4].head);garage[4].origin=-1.84
  leafMap=await loader.loadAsync("NEEDLES");leafMap.colorSpace=T.SRGBColorSpace;leafMap.anisotropy=4
- await loadGround(loader);prepareFinish(gpu,world,studio);let before=world.children.length;terrain();scenery();
+ await loadGround(loader);fieldTextures(terrainMaps);prepareFinish(gpu,world,studio);let before=world.children.length;terrain();scenery();
  let valley=new T.Group();valley.add(...world.children.slice(before));
  valley.traverse(o=>{if(o.isInstancedMesh&&o.castShadow||o.userData.bank) o.layers.enable(1)})
  for(let group of groves) group.layers.enable(1)
  for(let light of world.children) if(light.isLight)light.layers.enable(1)
- valley.scale.set(2,1.65,2);world.add(valley);strikes=strikeFX(world,battleSound);setup();mapGrid();museum();setupConsole();createTown();resize();if(mode==='fight')city.enter();else if(location.hash==='#world')$('world').click();else if(location.hash==='#battle')$('home').click();else if(location.hash!=='#cards')city.enter();if(location.hash==='#yard')$('yard').click();if(location.hash==='#cards'){document.body.classList.add('cards');show(0)};if(location.hash==='#forest')$('forestView').click();if(location.hash==='#homes')$('residenceView').click();setupRange();if(location.hash==='#freight')showFreight();$('load').hidden=true;requestAnimationFrame(frame)
+ valley.scale.set(2,1.65,2);world.add(valley);strikes=strikeFX(world,battleSound);setup();mapGrid();museum();setupConsole();createTown();resize();if(mode==='fight')city.enter();else if(location.hash==='#world')$('world').click();else if(location.hash==='#battle')$('home').click();else if(location.hash!=='#cards')city.enter();if(location.hash==='#yard'||location.hash==='#country')$('yard').click();if(location.hash==='#cards'){document.body.classList.add('cards');show(0)};if(location.hash==='#forest')$('forestView').click();if(location.hash==='#homes')$('residenceView').click();setupRange();if(location.hash==='#freight')showFreight();$('load').hidden=true;requestAnimationFrame(frame)
 }
 function material(team,tank){
  let key=team+'_'+tank;if(mats[key])return mats[key]
@@ -317,8 +318,8 @@ function terrain(){
  float vergeDist=trackDist+breakup*3.+(gravel.g-1.)*.86;
  float pathWeight=(1.-smoothstep(-.82,2.3,vergeDist))*smoothstep(2.,8.,attr.x)*(1.-cliffs);
  float wheel=1.-smoothstep(.09,.58,abs(vergeDist+.41));
- vec3 dirtLane=mix(vec3(.245,.17,.098),vec3(.36,.345,.317),white)*pow(grit,vec3(1.68))*(.84+.16*gravel.g-.14*wheel);
- ground=mix(ground,dirtLane,pathWeight*.88);
+ vec3 dirtLane=mix(vec3(.312,.226,.137),vec3(.36,.345,.317),white)*pow(grit,vec3(1.68))*(.84+.16*gravel.g-.14*wheel);
+ ground=mix(ground,dirtLane,pathWeight*.97);
  bump=mix(bump,shN,pathWeight*.54);
  float verge=attr.z+breakup*5.+(soil.g-1.)*1.95;
  float shoulder=(1.-smoothstep(6.,13.8,verge))*smoothstep(1.,7.,attr.x);
@@ -395,6 +396,8 @@ function terrain(){
  let meadow=ramp(.23,.78,f+Math.sin(x/500)*.052)
  let R=157-meadow*79,G=133-meadow*24,B=79-meadow*23
  function mix(a,b,c,q){R+=(a-R)*q;G+=(b-G)*q;B+=(c-B)*q}
+ const belt=(1-ramp(85,132,Math.abs(x+1848)))*(1-ramp(68,122,Math.abs(z-648)))
+ mix(72+f*33,98+f*26,46+f*19,belt*(.62+.23*noise(x/15,z/18)))
  mix(42,76,58,cover[m]*.96)
  mix(202,131,78,sand)
  mix(105,121,122,ice)
@@ -515,6 +518,22 @@ const forest=terrainShade()
 function woodlands(){
  let {trees,rocks}=forest.objects
  let groups=[[],[],[],[]]
+ // Windbreaks and orchard trees flanking the lanes. Keep the station
+ // platform, doors, cart tracks and the square unobstructed.
+ for(const [x,z] of [[-1273,144],[-1274,158],[-1272,175],[-1272,195],[-1271,205],[-1274,223],
+  [-1255,148],[-1255,170],[-1255,195],[-1256,226],[-1245,156],[-1228,184],[-1216,184],
+  [-1230,197],[-1216,206],[-1246,219],[-1230,225],[-1210,222],[-1231,137]]){
+  const r=noise(x,z)
+  groups[r>.87?3:2].push([x,z,7.3+5.8*r,r])
+ }
+ for(const [x,z,w,d,h] of towns){
+  if(h>10||x>-1280&&x<-1200&&z>100&&z<245)continue
+  for(const side of [-1,1]){
+   const u=x+side*(w*.5+3.4),v=z-d*.35,r=noise(u,v)
+   if(r>.18&&roadDist(u,v)>10&&bank(u,v)>8&&!occupied(u,v)&&hill(u,v)<1.3)
+    groups[v<-550?1:r>.88?3:2].push([u,v,6.7+r*6.2,r])
+  }
+ }
  for(let [x,z,h,k,r] of trees){
   const zone=noise(x/46+18,z/52),age=noise(x/74,z/83)
   if(k===2&&zone<.46)k=1
@@ -566,12 +585,12 @@ function woodlands(){
    const matrix=new T.Matrix4(),color=new T.Color(),s=new V()
    group.forEach(([x,z,h,k],j)=>{
     const cold=biome[ix(x,z)]<-.35
-    const w=h*(.69+k*.3)
+    const w=h*(i<2?.69+k*.3:.83+k*.37)
     if(far)matrix.makeScale(w,h,cold?2:1)
     else matrix.makeRotationY(k*6.28+x*.49).scale(s.set(w,h,w*(.85+.25*noise(x,z))))
     batch.setMatrixAt(j,matrix.setPosition(x,elevation(x,z)-.19,z))
     const tint=noise(x/22,z/22)
-    color.set(cold?0xc6e1ff:k>.6?0xffe3b0:0xf4f9da)
+    color.set(cold?0xc6e1ff:k>.83?0xffd496:k>.5?0xf2edb3:k>.22?0xe4ffd7:0xabcac0)
     batch.setColorAt(j,color.multiplyScalar((.72+.63*tint+.29*k)*(far?.88:1)))
    })
    batch.castShadow=batch.receiveShadow=!far
@@ -1177,7 +1196,7 @@ function district(){
  box(x,1.927,z+d*.5+1.172,w*.628,.325,2.224,0x514740)
  box(x,1.129,z+d*.5+.239,2.836,2.186,.397,0x282728)
  }else{
- let paint=[0xb3a58c,0x998974,0x958474][Math.floor(rand()*3)],tile=[0x72432d,0x514947,0x5b5c56][Math.floor(rand()*3)]
+ let paint=[0xe4cfad,0xc3a684,0xd9cba9,0xc7b79d][Math.floor(rand()*4)],tile=[0xa75832,0x514947,0x44545e,0xb0653e,0x883b2d][Math.floor(rand()*5)]
  h=h*.756
  box(x,h*.5,z,w,h,d,paint)
  box(x,.679,z,w+.35,1.36,d+.35,0x5d5850)
@@ -1194,8 +1213,39 @@ function district(){
  beam([a,h-.07,z],[x,h+2.217,z],.482,tile,d+.983)
  for(let k=-4;k<=4;k++)beam([a,h+.143,z+k*d/8],[x,h+2.434,z+k*d/8],.117,roof,.097)
  box(a,h-.183,z,.201,.294,d+1.17,roof)
+ // Courses of lapped tile and ridge caps catch the low sun.
+ for(let j=1;j<=12;j++){
+  const f=j/13
+  box(a+(x-a)*f,h+.19+2.29*f,z,.135,.112,d+1.01,j%3?tile:0x68493b)
  }
- box(x,h+2.462,z,.313,.247,d+.987,roof)
+ for(const y of [1.24,h-.21])box(x+t*w*.5,y,z,.19,.24,d+.2,0x76583d)
+ for(const s of [-1,1])box(x+t*w*.47,h*.5,z+s*d*.5,.24,h,.23,0x745238)
+ for(let j=-1;j<=1;j++){
+  const z0=z+j*d*.251
+  box(x+t*(w*.5+.15),1.84,z0,.27,.16,1.73,0xe2ceb1)
+  box(x+t*(w*.5+.18),2.41,z0,.08,1.17,.09,0xc2af89)
+  box(x+t*(w*.5+.18),2.48,z0,.08,.087,1.53,0xf1dbbb)
+ }
+ box(a-t*.17,h*.5,z-d*.45,.126,h,.136,0x585656)
+ box(x+t*1.18,1.37,z+d*.5+.94,.121,2.84,.121,0x523b2a)
+ box(x+t*1.64,.71,z+d*.5+1.08,.66,1.42,.68,0x827464)
+ part(stone,x+t*1.64,1.51,z+d*.5+1.08,.97,.82,.96,0x626927)
+ if(t>0)box(x,.128,z+d*.5+1.54,2.57,.26,1.46,0xa39583)
+ }
+ for(let r=-5;r<=5;r++)box(x,h+2.492,z+r*(d+1)/11,.42,.287,(d+.82)/11,roof)
+ if(x>-1280&&x<-1210&&z>110&&z<240){
+  // Stack firewood beside the outbuildings and lay small fenced gardens.
+  const y=z-d*.5-2.3
+  for(let j=-2;j<=2;j++){
+   box(x+j*1.58,.119,y,1.42,.19,2.12,0x634931)
+   for(let k=-1;k<=1;k++)part(stone,x+j*1.58,.403,y+k*.59,.91,.636,.71,j%2?0x708137:0x475827)
+  }
+  for(const k of [-1,1]){
+   box(x+k*3.77,.584,y,.147,1.19,.147,0x885e38)
+   box(x+k*3.77,.893,y,.179,.131,2.6,0x937040)
+  }
+  for(let j=0;j<10;j++)box(x-w*.5-.65,.233+Math.floor(j/5)*.33,z+j%5*.39,1.13,.316,.327,j%2?0x725036:0xac7f52)
+ }
  box(x+w*.24,h+1.536,z+.29*d,.869,3.291,.919,0x846353)
  box(x+w*.24,h+3.265,z+.29*d,1.084,.429,1.051,roof)
  box(x,1.369,z+d/2+.187,2.144,2.717,.349,0x393630)
@@ -2084,7 +2134,7 @@ $('world').onclick=()=>{
  resetCamera(0,0,Math.max(7060,10120*H/W),0,1.28);overview=true
 }
 mini.onclick=e=>{resetCamera((e.offsetX/mini.clientWidth-.5)*10080,(e.offsetY/mini.clientHeight-.5)*6048,210,.25,.86)}
-const regions=[...bridges.map((z,i)=>[['north','mid','south','polar','coast'][i],river(z),z,168,['北桥','中桥','南桥','雪桥','湾桥'][i]]),['village',-1252,182,109,'钟楼村'],['bay',1970,906,122,'海角船坞'],['siding',-1215,166,115,'货运站'],['airport',-1619,-456,158,'松岭机场'],['mine',-758,-628,148,'北岭矿区'],['port',1838,900,145,'东港补给站']].map(([id,x,z,r,n])=>[id,x*2,z*2,r*1.64,n])
+const regions=[...bridges.map((z,i)=>[['north','mid','south','polar','coast'][i],river(z),z,168,['北桥','中桥','南桥','雪桥','湾桥'][i]]),['village',-1245,184,125,'钟楼村'],['bay',1970,906,122,'海角船坞'],['siding',-1215,166,115,'货运站'],['airport',-1619,-456,158,'松岭机场'],['mine',-758,-628,148,'北岭矿区'],['port',1838,900,145,'东港补给站']].map(([id,x,z,r,n])=>[id,x*2,z*2,r*1.64,n])
 for(let [id,x,z,r,name] of regions)$(id).onclick=()=>{resetCamera(x,z,r,id==="village"?.54:id==="bay"?-.45:.27,id==="village"?.61:id==="bay"?.56:.798);say(name,1.65)}
 function regionOverlay(){
  if(scale>3650){

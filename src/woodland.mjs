@@ -43,19 +43,25 @@ function sprays(){
    }
   }else{
    const clusters=[]
-   for(let i=0;i<59;i++){
-    const angle=i*2.4,r=Math.sqrt(rand())*143
+   for(let i=0;i<53;i++){
+    const angle=i*2.4,r=Math.sqrt(rand())*(128+19*Math.sin(5*angle+k)+9*Math.cos(3*angle+k))
     const x=192+r*Math.cos(angle),y=192+r*Math.sin(angle)
     paint(85);stem(192,192,x,y,3.5)
-    clusters.push([x,y,16+rand()*27])
+    clusters.push([x,y,16+rand()*24])
    }
    for(const [x,y,r] of clusters.sort((a,b)=>b[1]-a[1])){
-    const base=75+rand()*53+(332-y)*.21
+    const base=85+rand()*44+(332-y)*.21
     for(let j=0;j<77;j++){
      const t=Math.sqrt(rand()),angle=rand()*pi*2
      const u=t*Math.cos(angle),v=t*Math.sin(angle)
-     paint(base+rand()*117-v*54-33)
-     c.beginPath();c.ellipse(x+r*u,y+r*v,2+rand()*3.4,4+rand()*6,angle,0,pi*2);c.fill()
+     paint(base+rand()*107-v*51-23)
+     const length=4+rand()*7,half=length*(k===1?.39:.54)
+     c.save();c.translate(x+r*u,y+r*v);c.rotate(angle+rand()*1.3)
+     c.beginPath();c.moveTo(0,-length)
+     c.bezierCurveTo(half*1.5,-length*.33,half,length*.56,0,length)
+     c.bezierCurveTo(-half,length*.28,-half*1.52,-length*.47,0,-length)
+     c.fill()
+     paint(base+rand()*61+7);stem(0,length,0,-length*.65,.93);c.restore()
     }
    }
   }
@@ -70,8 +76,8 @@ export function treeGeometry(kind){
  const fir=kind<2,rand=stream(8238+kind*311)
  const p=[],n=[],uv=[],col=[],indices=[]
  const bark=new T.Color(0x765238)
- const shade=new T.Color([0x203f35,0x314a31,0x425329,0x843316][kind])
- const sun=new T.Color([0x9bbb86,0xabc988,0xc4c767,0xffba41][kind])
+ const shade=new T.Color([0x203f35,0x314a31,0x304821,0x783d25][kind])
+ const sun=new T.Color([0x9bbb86,0xabc988,0xbac86e,0xf5ab46][kind])
  function vertex(point,normal,cell,u,v,c){
   const i=p.length/3
   p.push(...point);n.push(...normal)
@@ -93,13 +99,13 @@ export function treeGeometry(kind){
  branch(new V(0,-.065,0),new V(0,fir?.984:.77,0),fir?.021:.029,.005,7)
  if(fir){
   // Spiral whorls. Every bough dips at the root, then turns toward the sky.
-  const count=kind?42:48
+  const count=kind?51:57
   for(let j=0;j<count;j++){
    const f=j/count,y=.29+.708*f+rand()*.028
-   const angle=j*2.4+rand()*.39
+   const angle=j*2.4+rand()*.49
    const D=new V(Math.cos(angle),0,Math.sin(angle)),W=new V(-D.z,0,D.x)
    const len=(kind?.351:.297)*(.66+rand()*.61)*Math.pow(1-f,.71)+.019
-   const width=.625*len+.04,drop=(.049+.18*rand())*(1-f)+.034
+   const width=.72*len+.046,drop=(.049+.18*rand())*(1-f)+.034
    const cell=2,base=p.length/3
    const color=shade.clone().lerp(sun,.03+f*.51+rand()*.24)
    for(let row=0;row<=2;row++){
@@ -120,21 +126,22 @@ export function treeGeometry(kind){
    const f=j/15,angle=2.4*j+rand()*.51
    const radial=new V(Math.cos(angle),0,Math.sin(angle)),side=new V(-radial.z,0,radial.x)
    const center=radial.clone().multiplyScalar((.206+.085*rand())*Math.sqrt(1-f))
-   center.y=.46+f*.433+(rand()-.5)*.137
-   const radius=.131+rand()*.106
+   center.y=.435+f*.472+(rand()-.5)*.134
+   center.x+=.069*f*Math.sin(2.9*f+kind)
+   const radius=.13+rand()*.096
    branch(new V(0,.175+f*.37,0),center,.014,.005,3)
    // Three overlapping convex tufts per branch. Face normals follow
    // the outside of the crown rather than the individual leaf surfaces.
    for(let m=0;m<3;m++){
-    const tilt=m===0?.12:1.19,az=angle+(m===1?-.88:.88)
+    const tilt=m===0?.12+rand()*.36:1.06+rand()*.37,az=angle+(m===1?-.88:.88)
     const dir=new V(Math.cos(az)*Math.sin(tilt),Math.cos(tilt),Math.sin(az)*Math.sin(tilt))
     const u=m===0?side:new V(-Math.sin(az),0,Math.cos(az)),v=new V().crossVectors(dir,u)
     const c=shade.clone().lerp(sun,rand()*.34+f*.36+.16*dir.y)
-    const top=vertex(center.clone().addScaledVector(dir,radius*.74),dir,m%2?0:3,.5,.5,c.clone().multiplyScalar(1.19))
+    const top=vertex(center.clone().addScaledVector(dir,radius*.62),dir,m%2?0:3,.5,.5,c.clone().multiplyScalar(1.19))
     for(let k=0;k<4;k++){
      const x=k===0||k===3?-1:1,y=k<2?-1:1
      const off=u.clone().multiplyScalar(x).addScaledVector(v,y)
-     const tip=center.clone().addScaledVector(off,radius).addScaledVector(dir,radius*.17)
+     const tip=center.clone().addScaledVector(off,radius*(.79+rand()*.42)).addScaledVector(dir,radius*(.04+rand()*.18))
      const norm=dir.clone().addScaledVector(off,.62).addScaledVector(radial,.24).normalize()
      vertex(tip,norm,m%2?0:3,.5+x*.5,.5+y*.5,c.clone().multiplyScalar(.64+norm.y*.37))
      indices.push(top,top+1+k,top+1+(k+1)%4)

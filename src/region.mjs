@@ -93,7 +93,7 @@ export const roads=[
  [[-2400,579],[-2176,496],[-1780,496],[-1580,386],[-1430,388],[-1260,244],[-1080,232],[-815,177],[-644,42],[-325,76],...across(0),[212,-30],[411,-82],[586,-216],[887,-230],[1045,-328],[1270,-300],[1537,-501],[1780,-580],[2090,-580],[2420,-403]],
  [[-2360,-883],[-2080,-1020],[-1850,-992],[-1600,-1145],[-1260,-1124],[-854,-1220],[-601,-1072],...across(-1085),[472,-1160],[569,-1078],[902,-1199],[1199,-1096],[1590,-1115],[1834,-980],[2162,-1067],[2377,-933]],
  [[-2370,-316],[-1997,-540],[-1800,-521],[-1620,-418],[-1247,-433],[-1011,-600],[-766,-600],[-542,-553],...across(-553),[184,-638],[580,-501],[815,-509],[1060,-334],[1316,-545],[1510,-696],[1817,-580]],
- [[-1821,496],[-1586,670],[-1295,717],[-1070,600],[-752,526],[-544,639],[-110,546],...across(546),[489,634],[832,690],[1192,549],[1500,616],[1611,816],[1845,917],[1951,883],[2273,713]],
+ [[-1821,496],[-1586,670],[-1295,717],[-1070,600],[-752,526],[-544,639],[-110,546],...across(546),[489,634],[832,690],[1192,549],[1500,616],[1611,816],[1845,917],[1928,880],[1963,869],[2273,713]],
  [[-2360,1155],[-2102,1084],[-1808,1211],[-1500,1052],[-1192,1122],[-1021,1218],[-630,1181],...across(1106),[346,1188],[678,1061],[1126,1124],[1350,996],[1611,816]],
  [[-2080,-1020],[-2166,-805],[-1997,-540],[-2081,-213],[-1960,131],[-1900,496],[-2030,723],[-2102,1084]],
  [[-1600,-1145],[-1518,-737],[-1620,-418],[-1674,-55],[-1471,111],[-1430,388],[-1586,670],[-1500,1052]],
@@ -146,6 +146,39 @@ function curved(path){
 for(let i=0;i<roads.length;i++)roads[i]=curved(roads[i])
 
 
+// Lay out the bell tower village around two lanes and the freight platform.
+// Place the lots before terrain carving so navigation and buildings agree.
+export const villageLanes=[[-1276,190,-1211,190],[-1250,142,-1250,242],[-1273,211,-1212,211],[-1275,150,-1250,150]]
+function alignLots(){
+ for(let i=towns.length-1;i>=0;i--){
+  const [x,z]=towns[i]
+  if(x>=-1276&&x<=-1210&&z>=142&&z<=238)towns.splice(i,1)
+ }
+ const district=[
+  [-1261,139,10,9,7],[-1261,160,9,10,7],[-1263,178,11,9,8],[-1262,201,10,9,7],
+  [-1263,222,10,10,9],[-1238,222,11,9,8],[-1222,221,10,9,7],
+  [-1238,201,10,10,8],[-1223,201,9,9,7],[-1239,145,10,9,9],
+  [-1262,119,11,11,7],[-1238,125,10,10,8]]
+ const lots=[...district]
+ const sites=[[1164,-1121,7,13],...props,...locations.map(([x,z],i)=>[x,z,i===0||i===4?48:18,i===0||i===4?48:14]),
+  ...fields.flatMap(([x,z,u,v])=>[[x,z,10,9],[u,v,10,9]])]
+ for(const [x,z,w,d,h] of towns){
+  // Test the corners as well as the centre, with room for the overhang.
+  function valid(a,b){
+   if(sites.some(([u,v,dx,dz])=>Math.abs(u-a)<dx+w*.5+1.4&&Math.abs(v-b)<dz+d*.5+1.4))return false
+   if(lots.some(([u,v,dx,dz])=>Math.abs(u-a)<(dx+w)*.5+3&&Math.abs(v-b)<(dz+d)*.5+3))return false
+   for(const dx of [-.5,0,.5])for(const dz of [-.5,0,.5])if(roadDist(a+dx*w,b+dz*d)<10)return false
+   if(a>1910&&b>873||Math.abs(a-river(b))<width(b)+18)return false
+   return true
+  }
+  for(let j=0;j<=260;j++){
+   const u=x+Math.round(Math.sin(j*2.4)*Math.sqrt(j)*2.75)
+   const v=z+Math.round(Math.cos(j*2.4)*Math.sqrt(j)*2.75)
+   if(valid(u,v)){lots.push([u,v,w,d,h]);break}
+  }
+ }
+ towns.splice(0,towns.length,...lots)
+}
 function prepare(){
  for(let path of roads)for(let j=1;j<path.length;j++){
  let [a,b]=path[j-1],[c,d]=path[j],u=c-a,v=d-b
@@ -155,6 +188,8 @@ function prepare(){
  distRoad[i]=Math.min(distRoad[i],Math.sqrt((x-t*u)**2+(z-t*v)**2))
  }
  }
+ alignLots()
+ clearZone(-1245,181,36,62)
  clearZone(-1848,648,91,84) // Southern development area and access road
  for(let [x,z] of locations)clearZone(x,z,90,65)
  for(let [x,z,a,b] of fields){clearZone(x,z,18,17);clearZone(a,b,18,17)}

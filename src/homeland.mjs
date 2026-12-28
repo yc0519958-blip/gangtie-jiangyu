@@ -1,3 +1,4 @@
+import {countryTown} from './countryside.mjs'
 import {services,civicExample,stations,keyOf} from './utilities.mjs'
 import {panelHTML,updatePanel,deliveryText} from './council.mjs'
 import {shopHTML,marketPanel} from './commerce.mjs'
@@ -24,7 +25,8 @@ const views=[
  ['flat','石街公寓','层叠阳台与转角塔楼',2.12,.4,39,-.44,.58],
  ['mill','冶炼区','熔炉、管廊与矿场',2.1,10,52,3.54,.61],
  ['wheat','丰收农庄','谷仓、拖拉机与粮塔',7.93,3.52,20,-2.74,.61],
- ['home','林荫街角','居民与配送车',2.28,3.83,13,.31,.48]
+ ['home','林荫街角','居民与配送车',2.28,3.83,13,.31,.48],
+ ['cow','田园新城','牧场、麦田与林荫住宅区',5.2,7.47,204,.162,1.007,countryTown()]
 ]
 const demo=location.hash==='#academy'
 const arsenal=location.hash==='#arsenal'
@@ -746,7 +748,8 @@ export function homeland({showFreight,quality,photo,thumbs,vehicle,footprint,wor
    stops.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
    const p=point(x,z);reset(p.x,p.z,s,az,tilt)
   }
-  $('stops').append(button)
+  if(i===11)$('stops').prepend(button)
+  else $('stops').append(button)
   return button
  })
  $('yard').onclick=()=>{
@@ -755,10 +758,20 @@ export function homeland({showFreight,quality,photo,thumbs,vehicle,footprint,wor
   displayedSample=null
   visiting=true;visitTime=7
   panel.classList.add('visiting')
-  stops[0].click()
+  stops[location.hash==='#country'?11:0].click()
  }
  $('leaveYard').onclick=cancel
- $('aerial').onclick=()=>{cancel();const p=point(6,9);reset(p.x,p.z,371,0,1.04)}
+ $('aerial').onclick=()=>{
+  cancel()
+  let left=0,right=0,top=0,bottom=0
+  for(const b of town.plots){
+   const [w,d]=size(b)
+   left=Math.min(left,b.x);right=Math.max(right,b.x+w-1)
+   top=Math.min(top,b.z);bottom=Math.max(bottom,b.z+d-1)
+  }
+  const p=point((left+right)/2,(top+bottom)/2)
+  reset(p.x,p.z,Math.max(118,(bottom-top+4)*16,(right-left+3)*16*$('field').clientHeight/Math.max(1,$('field').clientWidth)),0,1.04)
+ }
  $('cityCenter').onclick=()=>{cancel();center()}
  $('battleNow').onclick=()=>{if(!conflict().started){exit();launch()}}
  $('toBattle').onclick=exit

@@ -1,4 +1,4 @@
-import {river, bridges, bank, hill, roads, rng, ix, heights, N} from './region.mjs'
+import {villageLanes,river, bridges, bank, hill, roads, rng, ix, heights, N} from './region.mjs'
 
 // Static perimeter fittings. All parts join the existing scenery instance batches.
 export function dressField({part,cube,drum,beam}){
@@ -143,9 +143,15 @@ export function approachTracks(towns,fields,locations,X,Z,step){
    }
   }
  }
+ for(const lane of villageLanes)grade(...lane,3.24)
  for(let [x,z,w,d] of towns){
   grade(x-w*.36,z,x+w*.36,z,d*.5+.48)
   let start=z+d*.5+1,closest=96,best
+  if(x>-1280&&x<-1210&&z>110&&z<237){
+   if(z>154&&z<190||z>=198&&z<210)grade(x,start,x,z<190?190:211,1.55)
+   else grade(x,start,-1250,start,1.38)
+   continue
+  }
   for(let route of roads)for(let j=1;j<route.length;j++){
    const [a,b]=route[j-1],[c,e]=route[j],dx=c-a,dz=e-b
    const t=Math.min(1,Math.max(0,((x-a)*dx+(start-b)*dz)/(dx*dx+dz*dz||1)))

@@ -1,3 +1,4 @@
+import {soil} from './meadow.mjs'
 import * as T from 'three'
 import {surfacing} from './oldtown.mjs'
 
@@ -53,7 +54,7 @@ export function patina(geo){
    uniform vec3 lo,extent;
    varying vec3 localP,localN;
    `+s.fragmentShader
-  surfacing(s)
+  surfacing(s);soil(s)
   s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
    vec3 n=normalize(localN);
    vec3 P=(localP-lo+.33*n)/extent;
